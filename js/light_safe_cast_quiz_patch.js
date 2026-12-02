@@ -4,7 +4,7 @@
 (function(){
   const originalReadable=nlReadable;
   nlReadable=function(value){return originalReadable(value).replace(/Бесплатная основное действие/g,'Основное действие, бесплатно');};
-  const freeName = cls => cls==='warlock'?'Мистический заряд':(['wizard','sorcerer'].includes(cls)?'Боевой заговор':'');
+  const freeName = cls => cls==='warlock'?'Мистический заряд':(cls==='sorcerer'?'Стихийный снаряд':cls==='wizard'?'Боевой заговор':'');
   function activeFreeAttack(h){
     const name=freeName(h?.class);
     return name?nlAbilities(h).find(a=>a.name===name):null;
@@ -95,83 +95,40 @@
     const winner=CLASS_IDS.slice().sort((x,y)=>points[y]-points[x])[0];
     return {classId:winner==='lust'||winner==='brother'?'enchanter':winner,subclass:winner==='brother'?1:0,points,winner};
   }
-  // В шестом вопросе оставляем ту же последовательность специализаций,
-  // но не показываем игроку их названия и игровые формулы до конца теста.
-  const SUBCLASS_STYLES={
-    fighter:[
-      'Полагаюсь на выдержку и точность: главное — не дрогнуть в решающий момент.',
-      'Предпочитаю хитрый план: пусть противник сам окажется в невыгодном положении.'
-    ],
-    barbarian:[
-      'Когда терпение заканчивается, иду напролом и не сдерживаю ярость.',
-      'В трудный момент вспоминаю обычаи предков и ищу в них опору.'
-    ],
-    rogue:[
-      'Найду неожиданный способ использовать обстановку и ускользну из неприятностей.',
-      'Выжду короткий миг, когда противник расслабится, и использую его ошибку.'
-    ],
-    monk:[
-      'Лучше встретить противника лицом к лицу и обратить его же силу против него.',
-      'Предпочту остаться незаметным и появиться там, где меня совсем не ждут.'
-    ],
-    paladin:[
-      'Мне важно сдержать слово и не бросить тех, кто рассчитывает на меня.',
-      'Если кто-то причинил зло моим близким, я обязательно найду виновника.'
-    ],
-    bard:[
-      'Люблю собирать истории, слухи и секреты: любая мелочь может пригодиться.',
-      'Даже в опасности умею поднять товарищам дух и повести их за собой.'
-    ],
-    cleric:[
-      'Лучше всего чувствую себя там, где могу помочь, вылечить и вернуть надежду.',
-      'Хочу быть тем, перед кем отступают страх и окружающая тьма.'
-    ],
-    druid:[
-      'Мне проще найти общий язык с деревьями и травами, чем с городской толпой.',
-      'Доверяю звериному чутью: иногда оно подсказывает больше любых слов.'
-    ],
-    wizard:[
-      'Если уж вмешиваться, то ярко: иногда проблему проще решить решительным натиском.',
-      'Лучше заранее предусмотреть опасность и сделать так, чтобы никто не пострадал.'
-    ],
-    sorcerer:[
-      'Ощущаю внутри древнюю силу и стараюсь научиться уверенно ею распоряжаться.',
-      'Мне нравится риск: даже неожиданный поворот может оказаться удачей.'
-    ],
-    warlock:[
-      'За ответами отправлюсь хоть в собственные кошмары — тайны стоят риска.',
-      'Сильный союзник может быть опасным, но я умею договариваться об условиях.',
-      'Люблю загадки и хитрые обещания, в которых никогда не всё так просто.'
-    ],
-    enchanter:[
-      'Сначала выясню, чего человек действительно хочет, а потом использую это.',
-      'Лучше действовать нагло, вплотную и так, чтобы все надолго запомнили.'
-    ]
-  };
-  // Показываем вопросы для конкретной специализации только после всех пяти
-  // независимых ситуаций. Для Искусителя оба пути доступны любому полу.
   function question(){
     const a=quiz.answers,step=quiz.step;
     if(step<QUIZ_SCENES.length){const q=QUIZ_SCENES[step];return {...q,choices:q.choices.map(c=>c[0])};}
-    if(step===5){
-      const cid=quizResult(a).classId;
-      return {question:'Какой подход тебе ближе по характеру?',choices:SUBCLASS_STYLES[cid]};
-    }
-    if(step===6)return {question:'Где и среди кого прошла твоя ранняя жизнь?',choices:['В обычном человеческом городе.','Среди лесных эльфов.','В каменных мастерских дворфов.','В маленьких изобретательных мастерских гномов.','Среди суровых орочьих кланов.','Среди тифлингов, которым не все доверяют.','Среди потомков драконов.','В хитрых гоблинских поселениях.','В краю горных великанов.','В подземном обществе дроу.']};
-    if(step===7)return {question:'Чем ты занимался до дороги?',choices:['Служба и охрана.','Исследования и записи.','Подпольные сделки и побеги.','Выступления и работа с публикой.']};
+    if(step===5)return {question:'Где и среди кого прошла твоя ранняя жизнь?',choices:['В обычном человеческом городе.','Среди лесных эльфов.','В каменных мастерских дворфов.','В маленьких изобретательных мастерских гномов.','Среди суровых орочьих кланов.','Среди тифлингов, которым не все доверяют.','Среди потомков драконов.','В хитрых гоблинских поселениях.','В краю горных великанов.','В подземном обществе дроу.']};
+    if(step===6)return {question:'Чем ты занимался до дороги?',choices:['Служба и охрана.','Исследования и записи.','Подпольные сделки и побеги.','Выступления и работа с публикой.']};
     return {question:'Что сейчас заставляет тебя идти дальше?',choices:['Найти пропавшего товарища.','Разобраться в долге и старой сделке.','Вернуть своё имя и справедливость.','Защитить место, которое считаю домом.']};
   }
   nlQuizQuestion=question;
-  setupView=function(){return '<h1>Перед тестом</h1><div class="panel pad"><p>Девять вопросов: сначала приключение и стиль решений, затем специализация, раса, прошлое и цель. Ответы влияют на подбор класса; выбирать по одному очевидному варианту недостаточно.</p>'+optionsSelect('quiz-gender',[['male','Мужской'],['female','Женский']],quiz.gender)+'<button class="btn primary" data-act="quiz-start">Начать</button></div>';};
+  setupView=function(){return '<h1>Перед тестом</h1><div class="panel pad"><p>Восемь вопросов: приключение, стиль решений, раса, прошлое и цель. Ответы влияют на подбор класса; выбирать по одному очевидному варианту недостаточно.</p>'+optionsSelect('quiz-gender',[['male','Мужской'],['female','Женский']],quiz.gender)+'<button class="btn primary" data-act="quiz-start">Начать</button></div>';};
   startQuiz=function(){quiz={gender:quiz?.gender||'male',answers:[],step:0};screen='quiz';render();};
-  quizView=function(){const q=question();return '<div class="nl-quiz-head"><h1>Твой путь</h1><span>Вопрос '+(quiz.step+1)+' из 9</span></div><div class="nl-quiz-meter"><span style="width:'+Math.round(quiz.step/9*100)+'%"></span></div><div class="panel pad"><h2>'+esc(q.question)+'</h2>'+q.choices.map((t,i)=>'<button class="answer" data-answer="'+i+'">'+esc(t)+'</button>').join('')+'<button class="btn" data-act="quiz-back">← Назад</button></div>';};
-  answerQuiz=function(i){if(!Number.isInteger(i)||i<0||i>=question().choices.length)return;quiz.answers[quiz.step]=i;quiz.step++;if(quiz.step===9){completeQuiz();return;}render();};
-  completeQuiz=function(){
-    const a=quiz.answers,res=quizResult(a),race=['human','elf','dwarf','gnome','orc','tiefling','dragonborn','goblin','goliath','drow'][a[6]],bg=['soldier','sage','criminal','entertainer'][a[7]];
-    const sub=Number.isInteger(a[5])&&NL_CLASSES[res.classId].specializations[a[5]]?a[5]:res.subclass;
+  quizView=function(){const q=question();return '<div class="nl-quiz-head"><h1>Твой путь</h1><span>Вопрос '+(quiz.step+1)+' из 8</span></div><div class="nl-quiz-meter"><span style="width:'+Math.round(quiz.step/8*100)+'%"></span></div><div class="panel pad"><h2>'+esc(q.question)+'</h2>'+q.choices.map((t,i)=>'<button class="answer" data-answer="'+i+'">'+esc(t)+'</button>').join('')+'<button class="btn" data-act="quiz-back">← Назад</button></div>';};
+  const renderQuestion = quizView;
+  quizView = function() {
+    if (quiz.step < 8) return renderQuestion();
+    const recommended = quizResult(quiz.answers).classId;
+    return '<h1>Рекомендация: '+esc(CLASSES[recommended].name)+'</h1><p>Выбери специализацию самостоятельно.</p>'+
+      NL_CLASSES[recommended].specializations.map((path,i) => '<button class="answer" data-answer="'+i+'">'+esc(path.name)+'</button>').join('')+
+      '<button class="btn" data-act="quiz-back">← Назад</button>';
+  };
+  answerQuiz = function(i) {
+    if (quiz.step === 8) {
+      const cid = quizResult(quiz.answers).classId;
+      if (Number.isInteger(i) && NL_CLASSES[cid].specializations[i]) completeQuiz(i);
+      return;
+    }
+    if (!Number.isInteger(i) || i < 0 || i >= question().choices.length) return;
+    quiz.answers[quiz.step++] = i;
+    render();
+  };
+  completeQuiz=function(sub){
+    const a=quiz.answers,res=quizResult(a),race=['human','elf','dwarf','gnome','orc','tiefling','dragonborn','goblin','goliath','drow'][a[5]],bg=['soldier','sage','criminal','entertainer'][a[6]];
     hero=autoHero(res.classId,race,quiz.gender,bg,'quiz',sub);
     const goals=['Найти пропавшего товарища.','Разобраться в старом долге.','Вернуть своё имя.','Защитить родной дом.'];
-    hero.bio+=' Главная цель: '+goals[a[8]];
+    hero.bio+=' Главная цель: '+goals[a[7]];
     hero.quiz={answers:a.slice(),result:res.winner};
     quiz=null;screen='editor';tab='main';render();
   };

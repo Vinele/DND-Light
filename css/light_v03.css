@@ -20,3 +20,117 @@
 @page{size:A4;margin:10mm}
 @media print{html,body{margin:0!important;padding:0!important;background:white!important}.shell,#modal-root,#toast-root,.nl-measure{display:none!important}#paper{display:block!important;width:190mm!important;margin:0!important;padding:0!important}.nl-sheet{width:190mm!important;min-height:0!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important;box-shadow:none!important;break-after:page;page-break-after:always}.nl-sheet:last-child{break-after:auto;page-break-after:auto}.nl-sheet img{display:block!important}body.print-spells-only .nl-sheet{display:block!important}}
 @media print{.nl-sheet{padding:5mm!important;border-top:2px solid #222}}
+
+/* Two landscape faces. Overflow remains visible in preview for print QA. */
+@page { size: A4 landscape; margin: 8mm; }
+.nl-sheet.nl-front,.nl-sheet.nl-back { width:281mm!important; min-height:194mm!important; padding:3mm!important; font:11pt/1.15 Arial,sans-serif; }
+.nl-front { display:grid; grid-template-columns: 1fr 1.08fr; gap:4mm; }
+.nl-front .nl-portrait { width:100%; height:112mm; object-fit:contain; object-position:center; }
+.nl-front main { min-width:0; }
+.nl-back-columns { display:grid; grid-template-columns:1fr 1fr; gap:5mm; }
+.nl-sheet .nl-card { padding:2px 6px; margin:3px 0; }
+.nl-sheet .nl-card>b { font:700 13pt/1.05 Arial,sans-serif; margin-bottom:2px; }
+.nl-sheet .nl-card>div { font:11pt/1.15 Arial,sans-serif; }
+.nl-sheet .nl-resource { padding:3px 5px; margin:3px 0; }
+.nl-sheet .nl-numbers { grid-template-columns:repeat(4,1fr); }
+@media print { #paper { width:281mm!important; } }
+
+.nl-front { align-items:start; }
+
+.nl-sheet .nl-card small { font-size:10pt; font-weight:600; }
+.nl-sheet h2 { margin:5px 0 3px; }
+.nl-sheet .nl-print-skills { line-height:1.2; }
+
+.nl-back-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items:start; }
+.nl-front .nl-portrait { display:block; }
+
+.nl-back .nl-print-columns { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap:3mm; }
+.nl-back .nl-print-skills { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:1px 6px; }
+
+.nl-back .nl-card { break-inside:avoid; }
+
+.nl-attribute-table { table-layout:fixed; font-family:Arial,sans-serif!important; }
+.nl-attribute-table th:first-child { width:48%; text-align:left; }
+.nl-attribute-table td,.nl-attribute-table th:not(:first-child) { text-align:center; }
+.nl-attribute-table th[scope="row"] { font-weight:400; }
+.nl-sheet .nl-attribute-table td,.nl-sheet .nl-attribute-table th { padding:3px 1px; }
+.nl-print-skill { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:3px; align-items:baseline; font-family:Arial,sans-serif; }
+.nl-print-skill span:nth-child(2) { overflow-wrap:anywhere; }
+.nl-print-skill b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.nl-print-vitals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin:4px 0; align-items:center; }
+.nl-vital { display:grid; justify-items:center; align-items:center; gap:2px; font-size:9pt; }
+.nl-vital strong { font-size:15pt; white-space:nowrap; }
+.nl-vital-badge { position:relative; display:grid; place-items:center; width:12mm; height:12mm; }
+.nl-vital-badge svg { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:2; }
+.nl-vital-badge strong { z-index:1; transform:translateY(-1px); }
+@media screen {
+  .nl-preview { container-type:inline-size; overflow:visible; min-width:0; }
+  .nl-preview > .nl-sheet { zoom:clamp(0,calc(100cqw / 281mm),1); }
+}
+.nl-front aside:not(:has(.nl-resource)) .nl-portrait { height:122mm; }
+.nl-attribute-table abbr { text-decoration:none; }
+.nl-sheet .nl-attribute-table thead th { padding-inline:3px; }
+
+/* Ink-light character sheets and the standalone table reference. */
+.nl-sheet.nl-front,.nl-sheet.nl-back { border-top:0; }
+.nl-sheet h1 { font-family:Georgia,serif; font-size:21pt; }
+.nl-front .nl-portrait { height:104mm; }
+.nl-front aside:not(:has(.nl-resource)) .nl-portrait { height:119mm; }
+.nl-print-group > h2,.nl-guide h2 { border-bottom:1px solid #444; padding-bottom:2px; margin:4px 0 2px; }
+.nl-sheet .nl-card { border:0; border-bottom:1px solid #aaa; padding:2px 0; margin:2px 0; }
+.nl-card-head { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+.nl-card-head b { font:700 12pt/1.05 Georgia,serif; }
+.nl-marks { display:inline-flex; gap:3px; align-items:center; vertical-align:middle; white-space:nowrap; }
+.nl-mark { display:inline-block; flex:none; width:4mm; height:4mm; }
+.nl-mark-square,.nl-mark-circle { border:1px solid currentColor; }
+.nl-mark-circle { border-radius:50%; }
+svg.nl-mark { stroke:currentColor; stroke-width:1.6; fill:none; }
+.nl-sheet .nl-card small { font-size:9pt; }
+.nl-sheet .nl-card>div { line-height:1.13; }
+.nl-sheet .nl-print-vitals strong { font-size:17pt; }
+.nl-write-vitals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; font-size:9pt; margin:2px 0 3px; }
+.nl-write-vitals>span { display:grid; gap:2px; align-content:start; }
+.nl-write-vitals>span>i { height:5mm; border-bottom:1px solid #777; }
+.nl-writing { min-height:12mm; border-top:1px solid #aaa; border-bottom:1px solid #aaa; position:relative; }
+.nl-writing::after { content:""; position:absolute; inset:50% 0 auto; border-top:1px solid #aaa; }
+.nl-guide-grid { display:grid; grid-template-columns:1fr 1fr; gap:5mm; }
+.nl-guide-grid p { line-height:1.45; }
+
+.nl-identity { text-align:center; }
+.nl-identity h1 { margin:2mm 0 0; font-size:24pt; line-height:1.04; }
+.nl-identity p { margin:1mm 0; }
+.nl-sheet .nl-character-title { font:italic 13pt/1.1 Georgia,serif; }
+.nl-portrait-frame { display:flex; justify-content:center; }
+.nl-front .nl-portrait {
+  width:auto; max-width:100%; height:auto; max-height:102mm;
+  object-fit:contain; border:3px double #333; padding:2px;
+}
+.nl-front aside:not(:has(.nl-resource)) .nl-portrait { height:auto; max-height:112mm; }
+.nl-sheet .nl-vital-badge { width:13mm; height:13mm; }
+.nl-sheet .nl-vital-badge strong { font-variant-numeric:tabular-nums; transform:none; }
+.nl-write-vitals>span>i { height:8mm; border:1px solid #777; }
+.nl-sheet .nl-print-group > h2 {
+  display:flex; align-items:center; gap:5px; background:#eee!important;
+  border:0; border-left:2px solid #555; padding:2px 4px; font-size:10pt;
+}
+.nl-print-group h2 svg { width:4mm; height:4mm; stroke:currentColor; stroke-width:1.6; fill:none; }
+.nl-sheet .nl-card { border:0; margin:2px 0 4px; padding:0 2px; }
+.nl-card-head b { font-family:Georgia,serif; }
+.nl-sheet .nl-card small { font-size:9pt; font-weight:normal; }
+.nl-main-attack { padding:2px 4px 4px; border-bottom:1px solid #aaa; }
+.nl-main-attack h2 { margin:2px 0; }
+.nl-back .nl-print-skills,.nl-back .nl-attribute-table { font-size:10pt; }
+.nl-biography { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+.nl-portrait-frame { height:103mm; align-items:center; }
+.nl-front aside:not(:has(.nl-resource)) .nl-portrait-frame { height:113mm; }
+.nl-portrait-frame .nl-portrait { max-height:100%; }
+.nl-front aside:not(:has(.nl-resource)) .nl-portrait-frame .nl-portrait { max-height:100%; }
+.nl-print-group > h2 { break-after:avoid; }
+.nl-front:has(.nl-resource) .nl-portrait-frame { height:92mm; }
+.nl-identity h1 { font-size:22pt; }
+.nl-main-attack { break-inside:avoid; }
+
+.nl-front:has(.nl-resource) .nl-portrait-frame { height:87mm; }
+.nl-front.nl-front-long .nl-portrait-frame,
+.nl-front.nl-front-long aside:not(:has(.nl-resource)) .nl-portrait-frame { height:78mm; }
