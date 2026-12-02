@@ -4,7 +4,7 @@
 (function(){
   const originalReadable=nlReadable;
   nlReadable=function(value){return originalReadable(value).replace(/Бесплатная основное действие/g,'Основное действие, бесплатно');};
-  const freeName = cls => cls==='warlock'?'Мистический заряд':(cls==='sorcerer'?'Стихийный снаряд':cls==='wizard'?'Боевой заговор':'');
+  const freeName = cls => cls==='warlock'?'Мистический заряд':(cls==='sorcerer'?'Стихийный снаряд':cls==='wizard'?'Огонь и лёд':'');
   function activeFreeAttack(h){
     const name=freeName(h?.class);
     return name?nlAbilities(h).find(a=>a.name===name):null;
@@ -100,22 +100,21 @@
     if(step<QUIZ_SCENES.length){const q=QUIZ_SCENES[step];return {...q,choices:q.choices.map(c=>c[0])};}
     if(step===5)return {question:'Где и среди кого прошла твоя ранняя жизнь?',choices:['В обычном человеческом городе.','Среди лесных эльфов.','В каменных мастерских дворфов.','В маленьких изобретательных мастерских гномов.','Среди суровых орочьих кланов.','Среди тифлингов, которым не все доверяют.','Среди потомков драконов.','В хитрых гоблинских поселениях.','В краю горных великанов.','В подземном обществе дроу.']};
     if(step===6)return {question:'Чем ты занимался до дороги?',choices:['Служба и охрана.','Исследования и записи.','Подпольные сделки и побеги.','Выступления и работа с публикой.']};
-    return {question:'Что сейчас заставляет тебя идти дальше?',choices:['Найти пропавшего товарища.','Разобраться в долге и старой сделке.','Вернуть своё имя и справедливость.','Защитить место, которое считаю домом.']};
   }
   nlQuizQuestion=question;
-  setupView=function(){return '<h1>Перед тестом</h1><div class="panel pad"><p>Восемь вопросов: приключение, стиль решений, раса, прошлое и цель. Ответы влияют на подбор класса; выбирать по одному очевидному варианту недостаточно.</p>'+optionsSelect('quiz-gender',[['male','Мужской'],['female','Женский']],quiz.gender)+'<button class="btn primary" data-act="quiz-start">Начать</button></div>';};
+  setupView=function(){return '<h1>Перед тестом</h1><div class="panel pad"><p>Семь вопросов: приключение, стиль решений, раса и прошлое. Ответы влияют на подбор класса; выбирать по одному очевидному варианту недостаточно.</p>'+optionsSelect('quiz-gender',[['male','Мужской'],['female','Женский']],quiz.gender)+'<button class="btn primary" data-act="quiz-start">Начать</button></div>';};
   startQuiz=function(){quiz={gender:quiz?.gender||'male',answers:[],step:0};screen='quiz';render();};
-  quizView=function(){const q=question();return '<div class="nl-quiz-head"><h1>Твой путь</h1><span>Вопрос '+(quiz.step+1)+' из 8</span></div><div class="nl-quiz-meter"><span style="width:'+Math.round(quiz.step/8*100)+'%"></span></div><div class="panel pad"><h2>'+esc(q.question)+'</h2>'+q.choices.map((t,i)=>'<button class="answer" data-answer="'+i+'">'+esc(t)+'</button>').join('')+'<button class="btn" data-act="quiz-back">← Назад</button></div>';};
+  quizView=function(){const q=question();return '<div class="nl-quiz-head"><h1>Твой путь</h1><span>Вопрос '+(quiz.step+1)+' из 7</span></div><div class="nl-quiz-meter"><span style="width:'+Math.round(quiz.step/7*100)+'%"></span></div><div class="panel pad"><h2>'+esc(q.question)+'</h2>'+q.choices.map((t,i)=>'<button class="answer" data-answer="'+i+'">'+esc(t)+'</button>').join('')+'<button class="btn" data-act="quiz-back">← Назад</button></div>';};
   const renderQuestion = quizView;
   quizView = function() {
-    if (quiz.step < 8) return renderQuestion();
+    if (quiz.step < 7) return renderQuestion();
     const recommended = quizResult(quiz.answers).classId;
     return '<h1>Рекомендация: '+esc(CLASSES[recommended].name)+'</h1><p>Выбери специализацию самостоятельно.</p>'+
       NL_CLASSES[recommended].specializations.map((path,i) => '<button class="answer" data-answer="'+i+'">'+esc(path.name)+'</button>').join('')+
       '<button class="btn" data-act="quiz-back">← Назад</button>';
   };
   answerQuiz = function(i) {
-    if (quiz.step === 8) {
+    if (quiz.step === 7) {
       const cid = quizResult(quiz.answers).classId;
       if (Number.isInteger(i) && NL_CLASSES[cid].specializations[i]) completeQuiz(i);
       return;
@@ -127,8 +126,6 @@
   completeQuiz=function(sub){
     const a=quiz.answers,res=quizResult(a),race=['human','elf','dwarf','gnome','orc','tiefling','dragonborn','goblin','goliath','drow'][a[5]],bg=['soldier','sage','criminal','entertainer'][a[6]];
     hero=autoHero(res.classId,race,quiz.gender,bg,'quiz',sub);
-    const goals=['Найти пропавшего товарища.','Разобраться в старом долге.','Вернуть своё имя.','Защитить родной дом.'];
-    hero.bio+=' Главная цель: '+goals[a[7]];
     hero.quiz={answers:a.slice(),result:res.winner};
     quiz=null;screen='editor';tab='main';render();
   };

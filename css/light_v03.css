@@ -133,4 +133,50 @@ svg.nl-mark { stroke:currentColor; stroke-width:1.6; fill:none; }
 
 .nl-front:has(.nl-resource) .nl-portrait-frame { height:87mm; }
 .nl-front.nl-front-long .nl-portrait-frame,
-.nl-front.nl-front-long aside:not(:has(.nl-resource)) .nl-portrait-frame { height:78mm; }
+.nl-front.nl-front-long aside:not(:has(.nl-resource)) .nl-portrait-frame { height:72mm; }
+
+.hero-side .nl-print-vitals { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; color:inherit; }
+.hero-side .pad { min-width:0; overflow-wrap:anywhere; }
+.hero-side .nl-side-title { font-family:Georgia,serif; font-style:italic; }
+.hero-side .nl-vital { font-size:11px; }
+.hero-side .nl-vital-badge { width:42px; height:42px; }
+.nl-bio-editor { margin-block:12px 18px; }
+.nl-bio-editor textarea { min-height:9em; }
+.nl-sheet .nl-back-columns h2,.nl-sheet .nl-main-attack h2 {
+  font:700 10pt/1.15 Arial,sans-serif;
+  background:#eee!important;
+  border-left:2px solid #555;
+  padding:2px 4px;
+}
+.nl-sheet .nl-print-group > h2 { font-family:Arial,sans-serif; margin-top:5px; }
+.nl-sheet .nl-card { margin-bottom:5px; }
+.nl-writing.nl-notes { background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7mm - 1px),#aaa calc(7mm - 1px),#aaa 7mm); }
+.nl-writing.nl-notes::after { display:none; }
+
+.nl-writing.nl-notes>i { display:block; height:7mm; border-bottom:1px solid #aaa; }
+
+.hero-side .nl-vital-initiative .nl-vital-badge { width:54px; height:48px; }
+.hero-side .nl-vital-initiative svg { overflow:visible; }
+.hero-side .nl-vital-initiative strong { font:700 15px/1 Arial,sans-serif; }
+.nl-rest-marks .nl-marks { gap:2mm; }
+.nl-rest-marks .nl-mark { width:6mm; height:6mm; }
+.nl-sheet .nl-print-skill { border-bottom:1px solid #999; padding:2px 0; }
+.nl-back .nl-print-skills { column-gap:3mm; }
+.nl-ritual-list { display:grid; gap:3px; margin-top:3px; }
+.nl-ritual-entry { padding:2px 0 0; border-top:1px solid #aaa; }
+.nl-ritual-entry b { font-weight:700; }
+
+.nl-vital-badge svg text { fill:currentColor; stroke:none; font:700 19px Arial,sans-serif; }
+.hero-side .nl-vital-initiative svg { transform:none; }
+.nl-weapon-entry + .nl-weapon-entry { border-top:1px solid #aaa; margin-top:3px; }
+.nl-weapon-formulas { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+.nl-weapon-formulas strong { display:block; }
+.nl-sheet .nl-card:not(:last-child) { border-bottom:1px solid #aaa; padding-bottom:1mm; }
+.nl-sheet .nl-card { margin-bottom:1mm; }
+.nl-sheet .nl-card > div:last-child { line-height:1.18; }
+.nl-sheet .nl-card small { font-size:9.5pt; }
+.nl-ability-option { margin-top:3px; }
+
+@media print { .nl-sheet.nl-front,.nl-sheet.nl-back { min-height:193mm!important; } }
+
+.nl-back-columns:has(.nl-ritual-list) { grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); }

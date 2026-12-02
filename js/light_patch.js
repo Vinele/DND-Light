@@ -77,7 +77,7 @@ function lightResHtml(h,paper=false){
 }
 sideView=function(){let h=hero;return `<aside class="panel hero-side"><img class="portrait" src="${portrait(h)}" alt="Портрет героя"><div class="pad"><div class="hero-side-name">${esc(h.name)}</div><p class="muted small">${esc(RACES[h.race].name)} · ${esc(CLASSES[h.class].name)} · ${h.level} ур.</p><div class="numbers" style="grid-template-columns:1fr 1fr"><div class="number"><strong>${hp(h)}</strong><small>HP</small></div><div class="number"><strong>${ac(h)}</strong><small>КБ</small></div></div><div class="sidebuttons"><button class="btn sm block" data-act="lite-upload">Загрузить свой портрет</button>${h.customPortrait?'<button class="btn sm block" data-act="lite-resetportrait">Вернуть расовый портрет</button>':''}<button class="btn sm block" data-act="save">Сохранить</button><button class="btn sm block" data-act="export">JSON</button><button class="btn sm block primary" data-act="print">Печать / PDF</button></div></div></aside>`};
 mainTab=function(){let h=hero,s=scores(h),atk=liteAtk(h),sub=LIGHT_SUBCLASSES[h.class]?.[h.subclass]||LIGHT_SUBCLASSES[h.class]?.[0];const budget=Object.values(h.base).reduce((a,v)=>a+mod(Number(v)||10),0),cap=Object.values(LIGHT_STATS[h.class]).reduce((a,v)=>a+mod(v),0);
- return `<h2 class="h3">Создание героя</h2><div class="grid2">${field('Имя / прозвище','name',h.name)}${boxLabel('Новое имя','nick','<button class="btn sm" data-act="nick">🎲 Сгенерировать</button>')}${boxLabel('Пол','gender',optionsSelect('gender',[['male','Мужской'],['female','Женский']],h.gender))}${boxLabel('Раса','race',optionsSelect('race',Object.entries(RACES).map(([k,v])=>[k,v.name]),h.race))}${boxLabel('Класс','class',optionsSelect('class',Object.entries(CLASSES).map(([k,v])=>[k,v.name]),h.class))}${boxLabel('Уровень','level',optionsSelect('level',Array.from({length:20},(_,i)=>[String(i+1),'Уровень '+(i+1)]),String(h.level)))}${boxLabel('Прошлая жизнь','background',optionsSelect('background',Object.entries(BACKGROUNDS).map(([k,v])=>[k,v.name]),h.background))}${boxLabel('Мировоззрение','alignment',optionsSelect('alignment',ALIGN.map(a=>[a,a]),h.alignment))}</div>
+ return `<h2 class="h3">Создание героя</h2><div class="grid2">${field('Имя / прозвище','name',h.name)}${boxLabel('Новое имя','nick','<button class="btn sm" data-act="nick">🎲 Сгенерировать</button>')}${boxLabel('Пол','gender',optionsSelect('gender',[['male','Мужской'],['female','Женский']],h.gender))}${boxLabel('Раса','race',optionsSelect('race',Object.entries(RACES).map(([k,v])=>[k,v.name]),h.race))}${boxLabel('Класс','class',optionsSelect('class',Object.entries(CLASSES).map(([k,v])=>[k,v.name]),h.class))}${boxLabel('Уровень','level',optionsSelect('level',Array.from({length:20},(_,i)=>[String(i+1),'Уровень '+(i+1)]),String(h.level)))}${boxLabel('Прошлая жизнь','background',optionsSelect('background',Object.entries(BACKGROUNDS).map(([k,v])=>[k,v.name]),h.background))}</div>
  <div class="lite-subpanel"><label class="lite-sub-label">Специализация / подкласс — выбирается сразу</label>${optionsSelect('subclass',SUBCLASS[h.class].map((x,i)=>[String(i),x[0]]),String(h.subclass))}<p class="small muted">${esc(sub?.[1]||'')}</p></div>
  <h3 class="h3">Характеристики для D20</h3><p class="help">В колонках только прибавки к D20. При ручной настройке сумма прибавок не может превышать исходный профиль класса (${cap>=0?'+':''}${cap}); минимум две характеристики должны быть отрицательными — это не даёт превратить героя в универсального солдата.</p><div class="lite-points-left">Доступно для распределения: <b>${Math.max(0,cap-budget)}</b> очков</div><div class="lite-attr-editor">${Object.entries(ATTR).map(([k,name])=>`<div class="lite-attr-card"><small>${esc(name)}</small><strong>${liteFmt(mod(s[k]))}</strong><select data-lite-mod="${k}" aria-label="Базовая ${esc(name)}">${Array.from({length:8},(_,i)=>i-3).map(n=>`<option value="${n}" ${mod(h.base[k])===n?'selected':''}>${liteFmt(n)}${RACES[h.race].bonuses[k]?` (раса +1)`:''}</option>`).join('')}</select></div>`).join('')}</div>
  <div class="lite-head-numbers"><div>HP <b>${hp(h)}</b></div><div>КБ <b>${ac(h)}</b></div><div>Инициатива <b>${liteFmt(mod(s.dex))}</b></div><div>Скорость <b>${lightSpeed(h)} кл.</b></div></div>
@@ -98,20 +98,20 @@ function lightFeatShort(h,f){
  if(h.class==='bard'&&f.name==='Искусство говорить')return '+2 к Выступлению и Убеждению уже учтены в листе. Второй раз их не прибавляй.';
  if(h.class==='bard'&&f.name==='Коллегия знаний')return '+2 к Истории и Магии уже учтены в листе. Второй раз их не прибавляй.';
  if(h.class==='rogue'&&f.name==='Вор'){
-   const base=mod(scores(h).dex)+(skillSet(h).has('sleight')?proficiency(h):0)+flawModifier(h,'sleight')+2;
+   const base=mod(scores(h).dex)+(skillSet(h).has('sleight')?proficiency(h):0)+2;
    return `При взломе простого замка или карманной краже бросай D20${liteFmt(base)}. Бонус Вора уже включён в это число.`;
  }
  if(h.race==='elf'&&f.name==='Эльфийская чуткость'){
-   const base=mod(scores(h).wis)+(skillSet(h).has('perception')?proficiency(h):0)+flawModifier(h,'perception')+2;
+   const base=mod(scores(h).wis)+(skillSet(h).has('perception')?proficiency(h):0)+2;
    return `Когда нужно услышать что-то, проверка Внимательности D20${liteFmt(base)} (включая +2 эльфа). Тёмное зрение — 12 клеток.`;
  }
  if(h.race==='gnome'&&f.name==='Гномья смекалка'){
-   const bonus=mod(scores(h).int)+(skillSet(h).has('investigation')?proficiency(h):0)+flawModifier(h,'investigation')+2;
+   const bonus=mod(scores(h).int)+(skillSet(h).has('investigation')?proficiency(h):0)+2;
    return `Починка, разбор и поиск неисправностей механизма: проверка Анализа D20${liteFmt(bonus)} (бонус +2 уже включён). Тёмное зрение — 12 клеток.`;
  }
  if(h.class==='fighter'&&f.name==='Чемпион')return 'Твой удар критический при натуральных 19 или 20 на D20. Критический урон: брось кости урона дважды, прибавь модификатор один раз.';
  if(h.class==='wizard'&&f.name==='Тайная наука'){
-  const x=mod(scores(h).int)+(skillSet(h).has('investigation')?proficiency(h):0)+flawModifier(h,'investigation')+2;
+  const x=mod(scores(h).int)+(skillSet(h).has('investigation')?proficiency(h):0)+2;
   return `Магия +2 уже учтена в списке навыков. Анализ магических предметов: D20${liteFmt(x)} (включая +2).`;
  }
 
@@ -136,7 +136,7 @@ sheetHtml=function(h){if(!h)return'';
   <header class="lite-paper-head">
     <img class="lite-head-portrait" src="${portrait(h)}" alt="Портрет">
     <div class="lite-paper-main">
-      <div class="lite-identity"><div class="tiny dim">D&D LIGHT · ЛИСТ ГЕРОЯ</div><h1>${esc(h.name)}</h1><div>${esc(RACES[h.race].name)} · ${esc(CLASSES[h.class].name)} · уровень ${h.level}</div><div class="tiny dim">${esc(BACKGROUNDS[h.background].name)} · ${esc(h.alignment)}</div></div>
+      <div class="lite-identity"><div class="tiny dim">D&D LIGHT · ЛИСТ ГЕРОЯ</div><h1>${esc(h.name)}</h1><div>${esc(RACES[h.race].name)} · ${esc(CLASSES[h.class].name)} · уровень ${h.level}</div><div class="tiny dim">${esc(BACKGROUNDS[h.background].name)} · </div></div>
       <div class="lite-paper-quick">${[['Макс. HP',hp(h)],['КБ',ac(h)],['Инициатива',liteFmt(mod(s.dex))],['Мастерство',liteFmt(b)],['Скорость',lightSpeed(h)+' кл.']].map(([n,v])=>`<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
       <div class="lite-pencil"><span><b>Текущие HP:</b> ________</span><span><b>Временные HP:</b> ________</span><span class="lite-rest">Привал +25% HP: <i class="lite-box"></i><i class="lite-box"></i></span></div>
       ${lightResourceList(h).length?`<section class="lite-paper-res"><h2>Расходуемые ресурсы</h2>${lightResHtml(h,true)}</section>`:''}
@@ -144,8 +144,8 @@ sheetHtml=function(h){if(!h)return'';
   </header>
   <div class="lite-paper-cols"><section class="lite-left">
    <h2>Характеристики / спасброски</h2><div class="lite-paper-table"><div class="lite-table-head"><span>Характеристика</span><b>D20</b><b>Спас.</b></div>${lightStatsText(h).map(x=>`<div><span>${esc(x.name)}</span><b>${liteFmt(x.mod)}</b><b>${liteFmt(x.save)}</b></div>`).join('')}</div>
-   <h2>Навыки</h2>${Object.entries(SKILLS).map(([id,[name,k]])=>`<div class="prt-row lite-skill"><span>${skillSet(h).has(id)?'●':'○'} ${esc(name)}</span><b>${liteFmt(mod(s[k])+(skillSet(h).has(id)?b:0)+flawModifier(h,id)+lightSkillPassiveBonus(h,id))}</b></div>`).join('')}
-   <div class="lite-left-tail"><h2>Предыстория</h2><div class="lite-paper-bio">${liteFullBio(h,245)}<div><b>Идеал:</b> ${esc(h.ideal)}</div><div><b>Связь:</b> ${esc(h.bond)}</div><div><b>Слабость:</b> ${esc(h.weakness)}</div></div>
+   <h2>Навыки</h2>${Object.entries(SKILLS).map(([id,[name,k]])=>`<div class="prt-row lite-skill"><span>${skillSet(h).has(id)?'●':'○'} ${esc(name)}</span><b>${liteFmt(mod(s[k])+(skillSet(h).has(id)?b:0)+lightSkillPassiveBonus(h,id))}</b></div>`).join('')}
+   <div class="lite-left-tail"><h2>Предыстория</h2><div class="lite-paper-bio">${liteFullBio(h,245)}<div><b>Идеал:</b> </div><div><b>Связь:</b> </div><div><b>Слабость:</b> </div></div>
    <h2>Снаряжение и добыча</h2><div class="lite-equipment">${esc(h.equipment)}</div><div class="lite-loot-lines">${Array.from({length:4},()=>'<div></div>').join('')}</div></div>
   </section><section class="lite-right"><h2>Атака</h2><div class="lite-attack"><b>${esc(atk.name)}</b><span>Попадание ${atk.hit} · урон ${esc(atk.damage)}</span></div>${magic?`<div class="tiny">Магия: попадание ${liteFmt(b+mod(s[CLASSES[h.class].cast]))}, сложность спасброска ${8+b+mod(s[CLASSES[h.class].cast])}</div>`:''}
    <h2>Способности</h2>${fs.map(f=>lightPaperFeature(h,f)).join('')}</section></div>

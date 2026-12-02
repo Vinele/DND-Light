@@ -25,8 +25,8 @@ function nlAbilities(h) {
   const common = NL_CLASSES[h.class].abilities.filter(f => !(h.class === 'druid' && h.subclass === 1 && f.name === 'Звериный облик'));
   return [...common, ...sub.abilities].map(f => {
     let {name, text} = f;
-    if (name === 'Драконья чешуя') text = text.replace('от выбранной при создании стихии', h.element === 'cold' ? 'от холода' : 'от огня');
-    if (name === 'Стихийный снаряд') text = text.replace(/огня или холода/, h.element === 'cold' ? 'холода' : 'огня');
+    if (name === 'Драконья чешуя') text = text.replace('от огня', h.element === 'cold' ? 'от холода' : 'от огня');
+    if (f.id === 'sorcerer-0' && h.element === 'cold') text = text.replace('сгусток пламени','ледяной снаряд').replace('огнём','холодом');
     if (name === 'Лечение ран' && h.subclass === 0) text = text.replace('[D8 + Мудрость]', '[D8 + Мудрость + 2]').replace(/\nУ Домена жизни.*$/, '');
     if (name === 'Поцелуй суккуба / Поцелуй инкуба') name = h.gender === 'female' ? 'Поцелуй суккуба' : 'Поцелуй инкуба';
     return {...f, name, text};
@@ -58,8 +58,45 @@ function nlResourceHtml(h){return lightResourceList(h).map(r=>`<div class="nl-re
 lightResHtml=nlResourceHtml;
 autoSpells=()=>[];syncSpells=()=>{};fillNewSpells=()=>{};chosenSpells=()=>[];slots=()=>[];
 suggestSkills=h=>nlSkills(h).filter(k=>!(BACKGROUNDS[h.background]?.skills||[]).includes(k)).slice(0,nlSkillCap(h));
-const nlOriginalStory=createStory;
-createStory=function(h,answers=[]){nlOriginalStory(h,answers);const path=nlSub(h);let story='';if(h.class==='enchanter')story=nlBrother(h)?'Ты был чемпионом подпольной арены. После подстроенного поединка исчезли напарник и твой пояс. Ты нанялся охранять караван: его маршрут ведёт к людям, которые видели хозяина арены. Теперь ищешь напарника и доказательства подлога.':'При дворе тебе доверяли улыбки и секреты, пока долговая расписка демонического салона не превратила жизнь в клетку. Ты покинул город с чужой печатью и ищешь способ разорвать договор. Спутники нужны тебе как люди, которым можно доверять без чар.';if(h.class==='warlock')story=['Древний голос приходит во сне и просит отыскать забытую реликвию. Ты пока не знаешь, кто ещё слышит его, поэтому ищешь спутников и следы исчезнувшего святилища.','Барон Углей предложил силу за будущую услугу. Никакой приказ ещё не прозвучал, и ты отправился в путь узнать, что скрывает покровитель, прежде чем сделка настигнет тебя.','Королева Шипов забрала одно воспоминание в обмен на дар. Его отсутствие заметно по письму, написанному твоей рукой незнакомому человеку. Ты ищешь адресата и смысл странной сделки.'][Number(h.subclass)||0];if(story)h.bio=(RACE_STORY[h.race]||RACE_STORY.human)+' '+story+' '+(BACKGROUND_STORY[h.background]?.[0]||'');h.storyVariant=h.storyVariant||0;if(story&&h.storyVariant%2)h.bio+=' В дороге найден новый след: письмо с незнакомым гербом.';h.bioCustom=false};
+const nlOrigins = {
+  soldier:['служил','служила','в гарнизоне, привыкнув к дисциплине и работе в команде'],
+  urchin:['вырос','выросла','на городских улицах, где выручали наблюдательность и смекалка'],
+  sage:['работал','работала','с рукописями и привык доверять записям больше, чем слухам'],
+  noble:['вырос','выросла','в обеспеченном доме, где рано пришлось освоить правила этикета'],
+  criminal:['зарабатывал','зарабатывала','мелкими подпольными сделками, научившись замечать чужие намерения'],
+  entertainer:['выступал','выступала','в придорожных тавернах и быстро научился чувствовать настроение публики'],
+  hermit:['жил','жила','в уединении, ведя записи и помогая редким гостям'],
+  acolyte:['помогал','помогала','при храме, где освоение обрядов чередовалось с повседневной работой'],
+  folk:['помогал','помогала','односельчанам и привык браться за дело, когда нужны лишние руки'],
+  sailor:['работал','работала','на судне, освоив вахтенную службу и морские узлы'],
+  artisan:['трудился','трудилась','в мастерской, где аккуратность ценилась больше спешки'],
+  outlander:['проводил','проводила','много времени вдали от городов, изучая тропы и погоду']
+};
+const nlPresent = {
+  barbarian:['полагается на силу и ярость в бою','доверяет звериным инстинктам и стойкости'],
+  fighter:['владеет оружием и сохраняет выдержку в схватке','предпочитает тактику и точные боевые приёмы'],
+  rogue:['справляется с замками, ловушками и трудными проходами','полагается на скрытность и внезапность'],
+  monk:['совершенствует рукопашный бой и учится контролировать противника','сочетает боевые искусства, скрытность и движение в тени'],
+  paladin:['сочетает воинское мастерство с клятвой защищать слабых','сочетает воинское мастерство с клятвой преследовать опасных противников'],
+  bard:['собирает знания и умеет увлечь публику выступлением','поддерживает товарищей музыкой и уверенно владеет рапирой'],
+  cleric:['служит божеству и умеет лечить и защищать','служит божеству и обращает священный свет против нечисти'],
+  druid:['использует природную магию, чтобы менять окружение','понимает повадки зверей и принимает их облик'],
+  wizard:['изучает магию и применяет её стихии','изучает магию и специализируется на защитных чарах'],
+  sorcerer:['учится управлять врождённой драконьей магией','учится направлять непредсказуемую врождённую магию'],
+  warlock:['пользуется силами Шепчущего из Бездны','черпает огненную магию из договора с Бароном Углей','пользуется иллюзиями, дарованными Королевой Шипов'],
+  enchanter:['полагается на обаяние, магию и меткие удары плетью','сочетает сценическую провокацию с приёмами рукопашной борьбы']
+};
+createStory = function(h) {
+  const female=h.gender==='female';
+  const [male,fem,raw]=nlOrigins[h.background]||nlOrigins.outlander;
+  const detail=female?raw.replace('привык ','привыкла ').replace('научился ','научилась '):raw;
+  const present=nlPresent[h.class][h.subclass]||nlPresent[h.class][0];
+  const endings=['Прежний опыт помогает быстро освоиться в незнакомой обстановке.','Старые привычки помогают и теперь: сначала разобраться в ситуации, потом действовать.','В новых занятиях по-прежнему ценит опыт, полученный в прошлой жизни.'];
+  const raceDetail={dwarf:'В привычной работе ценит надёжность.',elf:'Легко замечает тихие звуки вокруг.',goblin:'Привычно держится там, откуда легко уйти.'}[h.race];
+  const variant=Math.abs(h.storyVariant||0);
+  h.bio=`Раньше ${female?fem:male} ${detail}. Теперь ${present}. ${raceDetail&&variant%2===0?raceDetail:endings[variant%endings.length]}`;
+  h.bioCustom=false;
+};
 const nlOriginalAuto=autoHero;
 autoHero=function(cid='fighter',race='human',gender='male',bg='soldier',source='manual',sub=0){const h=nlOriginalAuto(cid,race,gender,bg,source);Object.assign(h,nlGeneratedName(h.name));h.subclass=sub;h.base=nlProfile(h);h.skills=suggestSkills(h);h.stance='shield';h.breathElement='fire';delete h.level;delete h.gold;delete h.inspiration;delete h.spells;h.rulesVersion=NL_VERSION;h.equipment=nlEquipment(h);createStory(h,[]);return h};
 function nlGeneratedName(value) {
@@ -102,27 +139,29 @@ function nlAttackExport(h) {
   ]};
 }
 function nlAttackHtml(h) {
-  const a = nlAttack(h);
-  const stat = ATTR[a.ability];
-  const extra = nlBrother(h) ? '<br><b>Кулаки · 1 клетка</b> Попадание: <strong>[D20 + Сила]</strong> · Урон: <strong>[D6 + Сила]</strong>' : h.class === 'rogue' ? '<br><b>Кинжал · 1 клетка или бросок до 4</b> Попадание: <strong>[D20 + Ловкость]</strong> · Урон: <strong>[D4 + Ловкость]</strong>' : '';
-  return `<b>${esc(a.name)} · ${a.range} кл.</b> Попадание: <strong>[D20 + ${stat}]</strong> · Урон: <strong>[${a.die} + ${stat}]</strong>${extra}`;
+  const a=nlAttack(h);
+  const stat=ATTR[a.ability];
+  const attack=(name,range,hit,damage)=>`<div class="nl-weapon-entry"><div><b>${esc(name)}</b> · ${range}</div><div class="nl-weapon-formulas"><span>Попадание <strong>${hit}</strong></span><span>Урон <strong>${damage}</strong></span></div></div>`;
+  const extra=nlBrother(h)?attack('Кулаки','1 клетка','[D20 + Сила]','[D6 + Сила]'):h.class==='rogue'?attack('Кинжал','1 клетка или бросок до 4','[D20 + Ловкость]','[D4 + Ловкость]'):'';
+  return attack(a.name,a.range+' кл.','[D20 + '+stat+']','['+a.die+' + '+stat+']')+extra;
 }
-function nlSkillBonus(h,k){const bonus=h.class==='bard'&&(['performance','persuasion'].includes(k)||(h.subclass===0&&['history','arcana'].includes(k)))||h.class==='druid'&&h.subclass===0&&k==='nature'||h.class==='wizard'&&k==='arcana';return mod(scores(h)[SKILLS[k][1]])+(skillSet(h).has(k)?2:0)+flawModifier(h,k)+(bonus?2:0)}
+
+function nlSkillBonus(h,k){const bonus=h.class==='bard'&&(['performance','persuasion'].includes(k)||(h.subclass===0&&['history','arcana'].includes(k)))||h.class==='druid'&&h.subclass===0&&k==='nature'||h.class==='wizard'&&k==='arcana';return mod(scores(h)[SKILLS[k][1]])+(skillSet(h).has(k)?2:0)+(bonus?2:0)}
 function nlCard(f){return `<article class="nl-card"><b>${esc(f.name)}</b><div>${esc(f.text||f.desc)}</div></article>`}
 function nlConditional() { return ''; }
 function nlCoreStats(h) {
   return `<div class="nl-numbers">${[['HP',hp(h)],['КБ',ac(h)],['Инициатива',fmt(mod(scores(h).dex))],['Скорость',lightSpeed(h)+' кл.']].map(([label,value]) => `<div>${label}<strong>${value}</strong></div>`).join('')}</div>`;
 }
-mainTab=function(){const h=hero;return `<h2 class="h3">Создание героя</h2><div class="grid2">${field('Имя','name',h.name)}${field('Титул','title',h.title || '')}${boxLabel('Новое имя','nick','<button class="btn sm" data-act="nick">Сгенерировать</button>')}${boxLabel('Пол','gender',optionsSelect('gender',[['male','Мужской'],['female','Женский']],h.gender))}${boxLabel('Раса','race',optionsSelect('race',Object.entries(RACES).map(([k,r])=>[k,r.name]),h.race))}${boxLabel('Класс','class',optionsSelect('class',Object.entries(CLASSES).map(([k,c])=>[k,c.name]),h.class))}${boxLabel(h.class==='warlock'?'Покровитель':h.class==='enchanter'?'Путь':'Специализация','subclass',optionsSelect('subclass',NL_CLASSES[h.class].specializations.map((s,i)=>[String(i),s.name]),String(h.subclass)))}${boxLabel('Прошлая жизнь','background',optionsSelect('background',Object.entries(BACKGROUNDS).map(([k,b])=>[k,b.name]),h.background))}${boxLabel('Мировоззрение','alignment',optionsSelect('alignment',ALIGN.map(x=>[x,x]),h.alignment))}${h.class==='fighter'?boxLabel('Снаряжение воина','stance',optionsSelect('stance',[['shield','Оружие и щит'],['twohand','Двуручное оружие']],h.stance)):''}</div><h3>Характеристики для D20</h3><p>Сумма базовых прибавок не выше ${fmt(nlCap(h))}; минимум две отрицательные. Расовые бонусы добавляются отдельно.</p><div class="lite-points-left">Доступно для распределения: <b>${Math.max(0,nlCap(h)-Object.values(h.base).reduce((a,v)=>a+mod(v),0))}</b></div><div class="lite-attr-editor">${Object.entries(ATTR).map(([k,n])=>`<div class="lite-attr-card"><small>${n}</small><strong>${fmt(mod(scores(h)[k]))}</strong><select data-nl-mod="${k}" aria-label="Базовая ${n}">${Array.from({length:8},(_,i)=>i-3).map(v=>`<option value="${v}" ${mod(h.base[k])===v?'selected':''}>${fmt(v)}</option>`).join('')}</select></div>`).join('')}</div>${nlCoreStats(h)}<p class="note">${nlAttackHtml(h)}</p><h3>Ресурсы</h3>${nlResourceHtml(h)||'<p>Общий расходуемый запас не нужен. Лимиты указаны у способностей.</p>'}<h3>Классовые навыки</h3><p>Выбери до ${nlSkillCap(h)}; навыки предыстории добавлены отдельно.</p>${nlSkills(h).map(k=>`<label class="pill"><input type="checkbox" data-nl-skill="${k}" ${h.skills.includes(k)?'checked':''} ${(BACKGROUNDS[h.background].skills||[]).includes(k)?'disabled':''}>${SKILLS[k][0]}</label>`).join('')}<h3>Снаряжение</h3>${field('Начальные вещи','equipment',h.equipment,'textarea')}`};
-sideView=function(){const h=hero;return `<aside class="panel hero-side"><img class="portrait" src="${portrait(h)}" alt="Портрет ${esc(RACES[h.race].name)}"><div class="pad"><h2>${esc(h.name)}</h2><p>${esc(CLASSES[h.class].name)} · ${esc(nlSub(h).name)}</p>${nlCoreStats(h)}<div class="sidebuttons"><button class="btn sm" data-act="lite-upload">Загрузить свой портрет</button>${h.customPortrait?'<button class="btn sm" data-act="lite-resetportrait">Вернуть портрет</button>':''}<button class="btn" data-act="save">Сохранить</button><button class="btn" data-act="export">JSON</button><button class="btn primary" data-act="print">Печать / PDF</button></div></div></aside>`};
+mainTab=function(){const h=hero;return `<h2 class="h3">Создание героя</h2><div class="grid2">${field('Имя','name',h.name)}${field('Титул','title',h.title || '')}${boxLabel('Новое имя','nick','<button class="btn sm" data-act="nick">Сгенерировать</button>')}${boxLabel('Пол','gender',optionsSelect('gender',[['male','Мужской'],['female','Женский']],h.gender))}${boxLabel('Раса','race',optionsSelect('race',Object.entries(RACES).map(([k,r])=>[k,r.name]),h.race))}${boxLabel('Класс','class',optionsSelect('class',Object.entries(CLASSES).map(([k,c])=>[k,c.name]),h.class))}${boxLabel(h.class==='warlock'?'Покровитель':h.class==='enchanter'?'Путь':'Специализация','subclass',optionsSelect('subclass',NL_CLASSES[h.class].specializations.map((s,i)=>[String(i),s.name]),String(h.subclass)))}${boxLabel('Прошлая жизнь','background',optionsSelect('background',Object.entries(BACKGROUNDS).map(([k,b])=>[k,b.name]),h.background))}${h.class==='fighter'?boxLabel('Снаряжение воина','stance',optionsSelect('stance',[['shield','Оружие и щит'],['twohand','Двуручное оружие']],h.stance)):''}</div><h3>Характеристики для D20</h3><p>Сумма базовых прибавок не выше ${fmt(nlCap(h))}; минимум две отрицательные. Расовые бонусы добавляются отдельно.</p><div class="lite-points-left">Доступно для распределения: <b>${Math.max(0,nlCap(h)-Object.values(h.base).reduce((a,v)=>a+mod(v),0))}</b></div><div class="lite-attr-editor">${Object.entries(ATTR).map(([k,n])=>`<div class="lite-attr-card"><small>${n}</small><strong>${fmt(mod(scores(h)[k]))}</strong><select data-nl-mod="${k}" aria-label="Базовая ${n}">${Array.from({length:8},(_,i)=>i-3).map(v=>`<option value="${v}" ${mod(h.base[k])===v?'selected':''}>${fmt(v)}</option>`).join('')}</select></div>`).join('')}</div><div class="note">${nlAttackHtml(h)}</div>${lightResourceList(h).length?'<h3>Ресурсы</h3>'+nlResourceHtml(h):''}<h3>Классовые навыки</h3><p>Выбери до ${nlSkillCap(h)}; навыки предыстории добавлены отдельно.</p>${nlSkills(h).map(k=>`<label class="pill"><input type="checkbox" data-nl-skill="${k}" ${h.skills.includes(k)?'checked':''} ${(BACKGROUNDS[h.background].skills||[]).includes(k)?'disabled':''}>${SKILLS[k][0]}</label>`).join('')}<h3>Снаряжение</h3>${field('Начальные вещи','equipment',h.equipment,'textarea')}`};
+sideView=function(){const h=hero;return `<aside class="panel hero-side"><img class="portrait" src="${portrait(h)}" alt="Портрет ${esc(RACES[h.race].name)}"><div class="pad"><h2>${esc(h.name)}</h2>${h.title?`<p class="muted nl-side-title">${esc(h.title)}</p>`:''}<p>${esc(RACES[h.race].name)} · ${esc(CLASSES[h.class].name)} · ${esc(nlSub(h).name)}</p>${nlPrintVitals(h)}<div class="sidebuttons"><button class="btn sm" data-act="lite-upload">Загрузить свой портрет</button>${h.customPortrait?'<button class="btn sm" data-act="lite-resetportrait">Вернуть портрет</button>':''}<button class="btn" data-act="save">Сохранить</button><button class="btn" data-act="export">JSON</button><button class="btn primary" data-act="print">Печать / PDF</button></div></div></aside>`};
 editorView=function(){return `<div class="hero-layout">${sideView()}<div><h1>${esc(hero.name)}</h1>${hero.title ? '<p class="muted">'+esc(hero.title)+'</p>' : ''}<nav class="tabbar">${[['main','Герой'],['magic','Умения и магия'],['story','История'],['paper','Лист A4']].map(([id,n])=>`<button data-tab="${id}" class="${tab===id?'on':''}">${n}</button>`).join('')}</nav><div class="panel pad">${tab==='main'?mainTab():tab==='magic'?magicTab():tab==='story'?storyTab():paperTab()}</div></div></div>`};
 magicTab=function(){const h=hero;return `<h2>Умения и магия</h2><p>${esc(nlSub(h).name)}. Все доступные возможности показаны ниже.</p>${nlResourceHtml(h)}${feats(h).map(nlCard).join('')}${nlConditional(h)?nlCard({name:'Готовые условные проверки',text:nlConditional(h)}):''}${nlSpells(h).length?'<h3>Магия</h3>'+nlSpells(h).map(s=>nlCard({name:s.name+' — '+s.meta,text:s.text})).join(''):''}`};
 const nlOldChange=handleChange;
 handleChange=function(t){if(t.dataset.field==='quiz-gender'&&quiz){quiz.gender=t.value;return}if(!hero)return;const k=t.dataset.field;if(k==='gender'){nlOldChange(t);Object.assign(hero,nlGeneratedName(hero.name));render();return}if(k==='race'||k==='background'){hero.skills=nlChosenSkills({...hero,[k]:t.value},hero.skills);if(k==='race'){nlOldChange(t);return}}if(k==='class'||k==='subclass'){const before=JSON.stringify(hero.base),nextClass=k==='class'?t.value:hero.class,nextSub=k==='subclass'?Number(t.value):0;const profileChanged=JSON.stringify(hero.base)!==JSON.stringify(nlProfile(hero));if(profileChanged&&!confirm('При смене класса или пути характеристики будут заменены стартовым профилем. Продолжить?')){render();return}hero.class=nextClass;hero.subclass=nextSub;hero.base=nlProfile(hero);hero.skills=nlChosenSkills(hero,hero.skills);hero.equipment=nlEquipment(hero);if(!hero.bioCustom)createStory(hero,[]);render();return}if(k==='background'){hero.background=t.value;hero.equipment=nlEquipment(hero);if(!hero.bioCustom)createStory(hero,[]);render();return}if(k==='stance'){const equipment=nlEquipment(hero);hero.stance=t.value;if(hero.equipment===equipment)hero.equipment=nlEquipment(hero);render();return}if(['level','gold','inspiration'].includes(k)||t.dataset.spell||t.dataset.base)return;nlOldChange(t)};
 document.addEventListener('change',e=>{const t=e.target;if(!hero)return;if(t.dataset.nlMod){const k=t.dataset.nlMod,old=hero.base[k];hero.base[k]=10+2*Number(t.value);if(Object.values(hero.base).reduce((a,v)=>a+mod(v),0)>nlCap(hero)||Object.values(hero.base).filter(v=>mod(v)<0).length<2){hero.base[k]=old;showToast('Сначала снизь другую характеристику; сохрани две слабости.')}render()}if(t.dataset.nlSkill){const k=t.dataset.nlSkill;if(t.checked&&hero.skills.length>=nlSkillCap(hero)){t.checked=false;showToast('Лимит классовых навыков: '+nlSkillCap(hero));return}hero.skills=t.checked?[...new Set([...hero.skills,k])]:hero.skills.filter(x=>x!==k);render()}},true);
 // Снимок не содержит старых уровней, валюты, кругов или чужих веток.
-function nlSnapshot(h){const stats=scores(h);return {rulesVersion:NL_VERSION,id:h.id,name:h.name,title:h.title || '',gender:h.gender,race:h.race,class:h.class,subclass:h.subclass,specialization:{id:nlSub(h).id,name:nlSub(h).name},background:h.background,alignment:h.alignment,base:{...h.base},skills:[...h.skills],equipment:h.equipment,loot:h.loot||'',bio:h.bio,personality:h.personality,ideal:h.ideal,bond:h.bond,weakness:h.weakness,bioCustom:h.bioCustom,storyVariant:h.storyVariant||0,flawEnabled:!!h.flawEnabled,flawIndex:h.flawIndex||0,stance:h.stance||'shield',...(h.race==='dragonborn'?{breathElement:h.breathElement||'fire'}:{}),...(h.customPortrait?{customPortrait:h.customPortrait}:{}),derived:{hp:hp(h),ac:ac(h),speed:lightSpeed(h),initiative:mod(stats.dex),proficiency:2,abilityScores:stats,modifiers:Object.fromEntries(keys(ATTR).map(k=>[k,mod(stats[k])])),saves:Object.fromEntries(keys(ATTR).map(k=>[k,mod(stats[k])+(nlSaves(h).includes(k)?2:0)])),skills:Object.fromEntries(keys(SKILLS).map(k=>[k,{bonus:nlSkillBonus(h,k),proficient:skillSet(h).has(k)}])),attacks:[nlAttackExport(h),...(nlBrother(h)?[{name:'Кулак',action:'Д',range:1,hit:mod(stats.str),damage:'D6'+fmt(mod(stats.str))}]:[])],conditionalChecks:nlConditional(h),dc:10+mod(stats[nlKey(h)])},abilities:feats(h).map(f=>({id:f.id,name:f.name,text:f.text||f.desc})),magic:nlSpells(h),resources:lightResourceList(h).map(r=>({id:r.id,name:r.name,max:r.max,restore:r.restore,rules:r.desc})),rules:{turn:NL_COMMON,rest:NL_REST,grapple:NL_GRAPPLE}}}
-fromFile=function(raw){if(!raw||raw.rulesVersion!==NL_VERSION)throw Error('Этот формат персонажа не поддерживается. Создай героя в редакции без уровней v0.4.');if(!Object.hasOwn(NL_CLASSES,raw.class)||!Object.hasOwn(LIGHT_RACES,raw.race))throw Error('Неизвестный класс или раса');if(!Number.isInteger(raw.subclass)||!NL_CLASSES[raw.class].specializations[raw.subclass])throw Error('Неизвестная специализация');const h=autoHero(raw.class,raw.race,raw.gender==='female'?'female':'male',Object.hasOwn(BACKGROUNDS,raw.background)?raw.background:'soldier','import',raw.subclass);h.title='';for(const k of ['id','name','title','alignment','equipment','loot','bio','personality','ideal','bond','weakness'])if(typeof raw[k]==='string')h[k]=k==='bio'?raw[k]:raw[k].slice(0,12000);if(raw.base){for(const k of keys(ATTR)){const n=Number(raw.base[k]);if(!Number.isInteger(n)||n<4||n>18||n%2)throw Error('Некорректные характеристики');h.base[k]=n}if(Object.values(h.base).reduce((a,v)=>a+mod(v),0)>nlCap(h)||(Object.values(h.base).filter(v=>mod(v)<0).length<2&&JSON.stringify(h.base)!==JSON.stringify(nlProfile(h))))throw Error('Превышен бюджет характеристик')}h.skills=Array.isArray(raw.skills)?[...new Set(raw.skills)].filter(k=>nlSkills(h).includes(k)&&!BACKGROUNDS[h.background].skills.includes(k)).slice(0,nlSkillCap(h)):suggestSkills(h);h.bioCustom=raw.bioCustom!==false;h.storyVariant=Number(raw.storyVariant)||0;h.flawEnabled=!!raw.flawEnabled;h.flawIndex=clamp(Number(raw.flawIndex)||0,0,FLAWS.length-1);h.stance=['twohand','sickle'].includes(raw.stance)?raw.stance:'shield';if(typeof raw.customPortrait==='string'&&/^data:image\/(png|jpeg|webp);base64,/i.test(raw.customPortrait)&&raw.customPortrait.length<1400000)h.customPortrait=raw.customPortrait;return h};
+function nlSnapshot(h){const stats=scores(h);return {rulesVersion:NL_VERSION,id:h.id,name:h.name,title:h.title || '',gender:h.gender,race:h.race,class:h.class,subclass:h.subclass,specialization:{id:nlSub(h).id,name:nlSub(h).name},background:h.background,base:{...h.base},skills:[...h.skills],equipment:h.equipment,loot:h.loot||'',bio:h.bio,bioCustom:h.bioCustom,storyVariant:h.storyVariant||0,stance:h.stance||'shield',...(h.race==='dragonborn'?{breathElement:h.breathElement||'fire'}:{}),...(h.customPortrait?{customPortrait:h.customPortrait}:{}),derived:{hp:hp(h),ac:ac(h),speed:lightSpeed(h),initiative:mod(stats.dex),proficiency:2,abilityScores:stats,modifiers:Object.fromEntries(keys(ATTR).map(k=>[k,mod(stats[k])])),saves:Object.fromEntries(keys(ATTR).map(k=>[k,mod(stats[k])+(nlSaves(h).includes(k)?2:0)])),skills:Object.fromEntries(keys(SKILLS).map(k=>[k,{bonus:nlSkillBonus(h,k),proficient:skillSet(h).has(k)}])),attacks:[nlAttackExport(h),...(nlBrother(h)?[{name:'Кулак',action:'Д',range:1,hit:mod(stats.str),damage:'D6'+fmt(mod(stats.str))}]:[])],conditionalChecks:nlConditional(h),dc:10+mod(stats[nlKey(h)])},abilities:feats(h).map(f=>({id:f.id,name:f.name,text:f.text||f.desc})),magic:nlSpells(h),resources:lightResourceList(h).map(r=>({id:r.id,name:r.name,max:r.max,restore:r.restore,rules:r.desc})),rules:{turn:NL_COMMON,rest:NL_REST,grapple:NL_GRAPPLE}}}
+fromFile=function(raw){if(!raw||raw.rulesVersion!==NL_VERSION)throw Error('Этот формат персонажа не поддерживается. Создай героя в редакции без уровней v0.4.');if(!Object.hasOwn(NL_CLASSES,raw.class)||!Object.hasOwn(LIGHT_RACES,raw.race))throw Error('Неизвестный класс или раса');if(!Number.isInteger(raw.subclass)||!NL_CLASSES[raw.class].specializations[raw.subclass])throw Error('Неизвестная специализация');const h=autoHero(raw.class,raw.race,raw.gender==='female'?'female':'male',Object.hasOwn(BACKGROUNDS,raw.background)?raw.background:'soldier','import',raw.subclass);h.title='';for(const k of ['id','name','title','equipment','loot','bio'])if(typeof raw[k]==='string')h[k]=k==='bio'?raw[k]:raw[k].slice(0,12000);if(raw.base){for(const k of keys(ATTR)){const n=Number(raw.base[k]);if(!Number.isInteger(n)||n<4||n>18||n%2)throw Error('Некорректные характеристики');h.base[k]=n}if(Object.values(h.base).reduce((a,v)=>a+mod(v),0)>nlCap(h)||(Object.values(h.base).filter(v=>mod(v)<0).length<2&&JSON.stringify(h.base)!==JSON.stringify(nlProfile(h))))throw Error('Превышен бюджет характеристик')}h.skills=Array.isArray(raw.skills)?[...new Set(raw.skills)].filter(k=>nlSkills(h).includes(k)&&!BACKGROUNDS[h.background].skills.includes(k)).slice(0,nlSkillCap(h)):suggestSkills(h);h.bioCustom=typeof raw.bio==='string'&&raw.bioCustom!==false;h.storyVariant=Number(raw.storyVariant)||0;h.stance=['twohand','sickle'].includes(raw.stance)?raw.stance:'shield';if(typeof raw.customPortrait==='string'&&/^data:image\/(png|jpeg|webp);base64,/i.test(raw.customPortrait)&&raw.customPortrait.length<1400000)h.customPortrait=raw.customPortrait;return h};
 function nlEnvelope(h){return {format:NL_VERSION,exported:new Date().toISOString(),character:nlSnapshot(h)}}
 exportHero=function(){if(hero)saveFile(JSON.stringify(nlEnvelope(hero),null,2),hero.name.replace(/[^\p{L}\p{N}]+/gu,'_').slice(0,50)+'_DnD.json')};
 saveLocalHero=async function(h){const file=await charactersDirectory.getFileHandle(String(h.id).replace(/[^a-zA-Z0-9_-]/g,'_')+'.json',{create:true});const writer=await file.createWritable();await writer.write(JSON.stringify(nlEnvelope(h),null,2));await writer.close();return true};
@@ -138,10 +177,8 @@ for(const s of Object.values(NL_SPELLS))WIKI.push({id:s.id,name:s.name,category:
 
 function nlPrintCards(h) { return feats(h); }
 function nlPrintVitals(h) {
-  const heart = 'M24 43 6 25C-7 11 11 0 24 11 37 0 55 11 42 25Z';
-  const shield = 'M24 3 43 9v14c0 12-10 19-19 23C15 42 5 35 5 23V9Z';
-  const badge = (label,value,shape) => `<div class="nl-vital"><span>${label}</span><div class="nl-vital-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${shape}"/></svg><strong>${value}</strong></div></div>`;
-  return `<div class="nl-print-vitals">${badge('HP',hp(h),heart)}${badge('КБ',ac(h),shield)}${badge('Инициатива',fmt(mod(scores(h).dex)),'M24 2 47 24 24 46 1 24Z')}${badge('Скорость, кл.',lightSpeed(h),'M24 4a20 20 0 1 0 0 40 20 20 0 1 0 0-40Z')}</div>`;
+  const badge = (label,value,shape,y=25) => `<div class="nl-vital"><span>${label}</span><div class="nl-vital-badge"><svg viewBox="0 0 56 48" role="img" aria-label="${value}"><path d="${shape}"/><text x="28" y="${y}" text-anchor="middle" dominant-baseline="central">${value}</text></svg></div></div>`;
+  return `<div class="nl-print-vitals">${badge('HP',hp(h),'M28 44 8 26C-4 13 9 2 28 11 47 2 60 13 48 26Z',22)}${badge('КБ',ac(h),'M28 3 48 9v14c0 12-10 19-20 23C18 42 8 35 8 23V9Z')}${badge('Инициатива',fmt(mod(scores(h).dex)).replace('-','−'),'M28 2 54 24 28 46 2 24Z',24)}${badge('Скорость, кл.',lightSpeed(h),'M28 3a21 21 0 1 0 0 42 21 21 0 1 0 0-42Z',24)}</div>`;
 }
 
 sheetHtml = function(h) {
@@ -149,18 +186,20 @@ sheetHtml = function(h) {
   const cards = nlPrintCards(h);
   const combat = cards.filter(f => (f.kind === 'class' || ['Драконье дыхание','Боевой рёв','Шмыг!','Каменная выносливость'].includes(f.name)) && !/^(Вне боя|Ритуал)/u.test(f.text || f.desc) && !['Пародист','Фокусы','Искусство друидов','Разговор со зверями','Разговор с растениями','Тайная наука','Грубая сила','Звериный инстинкт','Военная выучка','Бег по стенам','Знак покровителя','Шёпот в голове','Чужое лицо','Последний разговор','Искривление материи','Магическая рука','Фейская морока','Природный карман'].includes(f.name));
   const other = cards.filter(f => !combat.includes(f));
-  const highPriority = ['Драконье дыхание','Огненный шар','Магическая стена','Точное заклинание','Ярость','Бардовское вдохновение','Доспех Агафиса','Улучшенный звериный облик','Парные удары','Пылающее оружие'];
-  const priority = card => highPriority.includes(card.name) ? 0 : 1;
+  const overflow = [];
+  const highPriority = ['Драконье дыхание','Магическая стена','Точное заклинание','Ярость','Бардовское вдохновение','Доспех Агафиса','Улучшенный звериный облик','Парные удары','Пылающее оружие'];
+  const first = ['wizard-0','wizard-2','wizard-evocation-1','wizard-3','sorcerer-0','warlock-0'];
+  const priority = card => first.includes(card.id) ? first.indexOf(card.id)-first.length : highPriority.includes(card.name) ? 0 : 1;
   combat.sort((a,b)=>priority(a)-priority(b)||nlCardGroup(a)-nlCardGroup(b));
   const stats = scores(h);
   const owned = skillSet(h);
   const saves = nlSaves(h);
   const info = `<div class="nl-print-columns"><div><h2>Характеристики</h2><table class="nl-attribute-table"><thead><tr><th scope="col">Параметр</th><th scope="col"><abbr title="Модификатор проверки">Пров.</abbr></th><th scope="col"><abbr title="Спасбросок">Спас.</abbr></th></tr></thead><tbody>${keys(ATTR).map(k=>`<tr><th scope="row">${ATTR[k]}</th><td>${fmt(mod(stats[k]))}</td><td>${fmt(mod(stats[k])+(saves.includes(k)?2:0))}</td></tr>`).join('')}</tbody></table></div><div><h2>Навыки</h2><div class="nl-print-skills">${Object.keys(SKILLS).map(k=>`<div class="nl-print-skill"><span aria-hidden="true">${owned.has(k)?'●':'○'}</span><span>${esc(SKILLS[k][0])}</span><b>${fmt(nlSkillBonus(h,k))}</b></div>`).join('')}</div></div></div>`;
-  const frontIntro = `<header class="nl-identity"><div class="nl-portrait-frame"><img class="nl-portrait" src="${portrait(h)}" alt="Портрет"></div><h1>${esc(h.name)}</h1>${h.title ? `<p class="nl-character-title">${esc(h.title)}</p>` : ''}<p>${esc(RACES[h.race].name)} · ${esc(CLASSES[h.class].name)} · ${esc(nlSub(h).name)}</p></header>${nlPrintVitals(h)}<div class="nl-write-vitals"><span>Текущие HP <i></i></span><span>Временные HP <i></i></span><span>Привалы ${nlMarks(2)}</span></div>${h.class === 'monk' ? '' : `<section class="nl-main-attack"><h2>Основная атака</h2>${nlAttackHtml(h)}</section>`}${nlResourceHtml(h)}`;
+  const frontIntro = `<header class="nl-identity"><div class="nl-portrait-frame"><img class="nl-portrait" src="${portrait(h)}" alt="Портрет"></div><h1>${esc(h.name)}</h1>${h.title ? `<p class="nl-character-title">${esc(h.title)}</p>` : ''}<p>${esc(RACES[h.race].name)} · ${esc(CLASSES[h.class].name)} · ${esc(nlSub(h).name)}</p></header>${nlPrintVitals(h)}<div class="nl-write-vitals"><span>Текущие HP <i></i></span><span>Временные HP <i></i></span><span class="nl-rest-marks">Привалы ${nlMarks(2)}</span></div>${h.class === 'monk' ? '' : `<section class="nl-main-attack"><h2>Основная атака</h2>${nlAttackHtml(h)}</section>`}${nlResourceHtml(h)}`;
   const measurement = document.createElement('div');
   measurement.className = 'nl-measure';
   const face = document.createElement('section');
-  const longIdentity = h.name.length + (h.title || '').length > 58; face.className = 'nl-sheet nl-front' + (longIdentity ? ' nl-front-long' : '');
+  const longIdentity = ['rogue','enchanter'].includes(h.class) || h.name.length + (h.title || '').length > 58; face.className = 'nl-sheet nl-front' + (longIdentity ? ' nl-front-long' : '');
   const left = document.createElement('aside');
   const right = document.createElement('div');
   left.innerHTML = frontIntro;
@@ -171,38 +210,41 @@ sheetHtml = function(h) {
   const height = cell => cell.getBoundingClientRect().height;
   const leftCards = [], rightCards = [];
   for (const card of combat) {
-    const cell = height(left) < height(right) ? left : right;
-    const dest = cell === left ? leftCards : rightCards;
-    const intro = cell === left ? frontIntro : '';
-    dest.push(card);
-    cell.innerHTML = intro + nlGroupedCards(dest);
-    if (height(cell) > heightLimit - 54) {
+    const rightGroup = rightCards.at(-1);
+    const leftGroup = leftCards.at(-1);
+    const preferLeft = leftGroup && nlCardGroup(leftGroup)===nlCardGroup(card) &&
+      (!rightGroup || nlCardGroup(rightGroup)!==nlCardGroup(card));
+    let placed = false;
+    for (const cell of preferLeft ? [left,right] : [right,left]) {
+      const dest = cell === left ? leftCards : rightCards;
+      const intro = cell === left ? frontIntro : '';
+      dest.push(card);
+      cell.innerHTML = intro + nlGroupedCards(dest);
+      if (height(cell) <= heightLimit - 43) {
+        placed = true;
+        break;
+      }
       dest.pop();
       cell.innerHTML = intro + nlGroupedCards(dest);
-      other.push(card);
     }
+    if (!placed) overflow.push(card);
   }
   measurement.remove();
-  const flaw = h.flawEnabled && FLAWS[h.flawIndex];
-  const flawHtml = flaw ? `<h2>Позорная особенность</h2><p><b>${esc(flaw[0])}</b> · ${esc(flaw[1])} · ${esc(flaw[2])}</p>` : '';
   const biography = h.bio || '';
   const denseProfile = h.name.length > 42 || (h.equipment || '').length > 430 || (h.loot || '').length > 120;
-  const backLeft = [];
-  if (other.length >= 4) {
-    const count=Math.min(2,other.length-3);
-    const shortest=[...other].sort((a,b)=>(a.text||a.desc).length-(b.text||b.desc).length).slice(0,count);
-    for(const card of shortest) backLeft.push(other.splice(other.indexOf(card),1)[0]);
-  }
   const front=`<section class="nl-sheet nl-front${longIdentity ? ' nl-front-long' : ''}"><aside>${frontIntro}${nlGroupedCards(leftCards)}</aside><div>${nlGroupedCards(rightCards)}</div></section>`;
   const back=document.createElement('section');
   back.className='nl-sheet nl-back';
-  back.innerHTML=`<div class="nl-back-columns"><div>${info}<h2>Снаряжение</h2><p>${esc(nlPrintExcerpt(h.equipment,denseProfile?260:430))}</p><p>Находки: ${esc(nlPrintExcerpt(h.loot,denseProfile?85:120))}</p><div class="nl-writing"></div>${flawHtml}${nlGroupedCards(backLeft)}<h2>Предыстория</h2><p class="nl-biography"></p></div><div>${nlGroupedCards(other)}<h2>Заметки</h2><div class="nl-writing nl-notes"></div></div></div>`;
+  const rituals = nlReverseSection('Ритуалы',other.filter(card=>card.id==='wizard-rituals'));
+  const biographySection = '<h2>Предыстория</h2><p class="nl-biography"></p>';
+  back.innerHTML=`<div class="nl-back-columns"><div>${info}<h2>Снаряжение</h2><p>${esc(nlPrintExcerpt(h.equipment,denseProfile?260:430))}</p><p>Находки: ${esc(nlPrintExcerpt(h.loot,denseProfile?85:120))}</p><div class="nl-writing"></div>${rituals || biographySection}</div><div>${nlReverseSection('Боевые способности — продолжение',overflow)}${nlReverseSection('Вспомогательные действия',other.filter(card=>card.id!=='wizard-rituals'&&nlCardGroup(card)!==3))}${nlReverseSection('Прочие пассивные',other.filter(card=>nlCardGroup(card)===3))}${rituals ? biographySection : ''}<h2>Заметки</h2><div class="nl-writing nl-notes"></div></div></div>`;
   measurement.replaceChildren(back);
   document.body.append(measurement);
   const bio=back.querySelector('.nl-biography');
   const column=bio.parentElement;
-  const available=heightLimit - 27;
-  const fits=text=>{bio.textContent=text;return height(column)<=available;};
+  const available=heightLimit - 45;
+  const minimumNotesRoom = rituals ? 24 : 0;
+  const fits=text=>{bio.textContent=text;return height(column)<=available-minimumNotesRoom;};
   let limit=biography.length;
   if(!fits(biography)){
     let low=0,high=biography.length;
@@ -220,7 +262,7 @@ sheetHtml = function(h) {
   h.printBioFits=limit===biography.length;
   const rightBack=back.querySelector('.nl-back-columns').lastElementChild;
   const notes=rightBack.querySelector('.nl-notes');
-  notes.style.minHeight=Math.min(130,Math.max(40,40+available-height(rightBack)))+'px';
+  const noteHeight=Math.min(130,Math.max(40,40+available-height(rightBack))); notes.style.minHeight=noteHeight+'px'; notes.innerHTML='<i></i>'.repeat(Math.max(1,Math.floor(noteHeight/26)));
   const reverse=back.outerHTML;
   measurement.remove();
   return front+reverse;
@@ -229,6 +271,10 @@ paperTab=function(){return `<h2>Лист A4</h2><p>Альбомный форма
 const nlOldAct=act;
 let printingGuide = false;
 act=function(name){
+  if(name==='bio-regenerate' && hero){
+    if(hero.bioCustom&&!confirm('Заменить написанную вручную предысторию новой основой?'))return;
+    hero.storyVariant=(hero.storyVariant||0)+1;createStory(hero);render();return;
+  }
   if(name==='nick' && hero){Object.assign(hero,nlGeneratedName(nick(hero.gender)));render();return;}
   if(name==='player-guide'){
     modalId=null;
@@ -251,7 +297,7 @@ startQuiz=function(){quiz={gender:quiz?.gender||'male',answers:[],step:0};screen
 function nlQuizQuestion(){const a=quiz.answers;if(quiz.step===0)return {question:'На пути опасность. Какой подход тебе ближе?',choices:NL_GROUPS.map(g=>g.text)};if(quiz.step===1)return {question:'Что будешь отрабатывать перед приключением?',choices:NL_GROUPS[a[0]].choices.map(x=>x[0])};const choice=NL_GROUPS[a[0]].choices[a[1]],cid=choice[1];if(quiz.step===2)return {question:cid==='warlock'?'Как устроены твои отношения с источником силы?':cid==='enchanter'?'Как предпочитаешь повлиять на противника?':'Какой способ станет твоей специализацией?',choices:NL_SUB_ANS[cid]||NL_CLASSES[cid].specializations.map(s=>s.name+' — '+s.abilities[0].text)};if(quiz.step===3)return {question:'Где и среди кого прошла твоя ранняя жизнь?',choices:['Среди обычных городских людей, быстро приспосабливаясь.','В долгоживущем лесном обществе, прислушиваясь к природе.','В каменных мастерских, учась терпению.','В маленьких изобретательных мастерских.','Среди сильных кланов, не привыкших сдаваться.','С необычной огненной кровью и чужими подозрениями.','С наследием драконов и их дыханием.','В тесных хитрых поселениях, где выручает скорость.','Среди исполинов горных дорог.','В подземных городах, привыкая к темноте.']};if(quiz.step===4)return {question:'Чем ты занимался до дороги?',choices:['Служба и охрана.','Исследования и записи.','Подпольные сделки и побеги.','Выступления и работа с публикой.']};return {question:'Что сейчас заставляет тебя идти дальше?',choices:['Найти пропавшего товарища.','Разобраться в долге и старой сделке.','Вернуть своё имя и справедливость.','Защитить место, которое считаю домом.']}}
 quizView=function(){const q=nlQuizQuestion();return `<h1>Твой путь</h1><p>Вопрос ${quiz.step+1} из 6</p><h2>${esc(q.question)}</h2>${q.choices.map((t,i)=>`<button class="answer" data-answer="${i}">${esc(t)}</button>`).join('')}<button class="btn" data-act="quiz-back">Назад</button>`};
 answerQuiz=function(i){if(!Number.isInteger(i)||i<0||i>=nlQuizQuestion().choices.length)return;quiz.answers[quiz.step]=i;quiz.step++;if(quiz.step===6){completeQuiz();return}render()};
-completeQuiz=function(){const a=quiz.answers,c=NL_GROUPS[a[0]].choices[a[1]],race=['human','elf','dwarf','gnome','orc','tiefling','dragonborn','goblin','goliath','drow'][a[3]],bg=['soldier','sage','criminal','entertainer'][a[4]];hero=autoHero(c[1],race,quiz.gender,bg,'quiz',a[2]);const goals=['Найти пропавшего товарища.','Разобраться в старом долге.','Вернуть своё имя.','Защитить родной дом.'];hero.bio+=' Главная цель: '+goals[a[5]];hero.quiz={answers:a.slice()};quiz=null;screen='editor';tab='main';render()};
+completeQuiz=function(){const a=quiz.answers,c=NL_GROUPS[a[0]].choices[a[1]],race=['human','elf','dwarf','gnome','orc','tiefling','dragonborn','goblin','goliath','drow'][a[3]],bg=['soldier','sage','criminal','entertainer'][a[4]];hero=autoHero(c[1],race,quiz.gender,bg,'quiz',a[2]);hero.quiz={answers:a.slice()};quiz=null;screen='editor';tab='main';render()};
 const nlActWithQuiz=act;act=function(name){if(name==='quiz-back'&&quiz){if(quiz.step>0){quiz.step--;quiz.answers=quiz.answers.slice(0,quiz.step)}else screen='quiz-setup';render();return}nlActWithQuiz(name)};
 // Финальные адаптации общих старых экранов: только текущая редакция.
 const nlFeatsBase=feats;
@@ -273,7 +319,7 @@ for(const f of WIKI){f.body=(f.body||'').replace(/,?\s*без ответных �
 function nlReadable(value){return String(value||'')
  .replace(/(\d+)\s*\/\s*(социальную сцену|сцену|привал|ярость|день|бой|ход)/g,(_,n,period)=>{const span={бой:'за бой',сцену:'за сцену','социальную сцену':'за социальную сцену',привал:'до следующего привала',ярость:'за время ярости',день:'в день',ход:'за ход'}[period];return (n==='1'?'один раз':n+' раза')+' '+span})
  .replace(/(^|[\s,;:(+\/])([ДБР])(?=$|[\s,;:.+)\/])/g,(_,before,token)=>before+({Д:'основное действие',Б:'бонусное действие',Р:'реакция — ответ на указанное событие'}[token]))
- .replace(/\bHP\b/g,'очков здоровья').replace(/к КБ/g,'к классу брони').replace(/КБ/g,'класс брони')
+ .replace(/к КБ/g,'к классу брони').replace(/КБ/g,'класс брони')
  .replace(/Сл(?=\s|[0-9:])\s*/g,'сложность ').replace(/\b(\d+) кл\./g,'$1 клеток')
  .replace(/СИЛ/g,'Сила').replace(/ЛОВ/g,'Ловкость').replace(/ТЕЛ/g,'Телосложение').replace(/ИНТ/g,'Интеллект').replace(/МДР/g,'Мудрость').replace(/ХАР/g,'Харизма')
  .replace(/D20([+−-]\d+)/g,'D20 $1').replace(/D(\d+)([+−-]\d+)/g,'D$1 $2')
@@ -306,11 +352,9 @@ function nlPrintExcerpt(text='', limit) {
   return (cut.replace(/\s+\S*$/u,'') || cut)+'…';
 }
 const nlGroupNames = ['Основные действия','Бонусные действия','Эффекты атаки и заклинания','Пассивные способности','Вне боя и ритуалы'];
-const nlPreviousStoryTab = storyTab;
 storyTab = function() {
   sheetHtml(hero);
-  const html=nlPreviousStoryTab();
-  return html.replace(/(<textarea[^>]*data-field="bio"[^>]*>[\s\S]*?<\/textarea>)/u, '$1<p id="nl-bio-status" class="small" aria-live="polite">'+nlBioStatus(hero)+'</p>');
+  return `<h2>Предыстория героя</h2><p>Кем герой был раньше и чем занимается сейчас. Повод для общего приключения вы придумаете вместе с мастером.</p><button class="btn" data-act="bio-regenerate">Сгенерировать основу</button><div class="nl-bio-editor">${field('Предыстория','bio',hero.bio,'textarea')}<p id="nl-bio-status" class="small" aria-live="polite">${nlBioStatus(hero)}</p></div><h2>Снаряжение</h2>${field('Что взято с собой','equipment',hero.equipment,'textarea')}${field('Добыча и находки','loot',hero.loot||'','textarea')}`;
 };
 function nlBioStatus(h){
   return `${(h.bio||'').length} / ≈${h.printBioCapacity} символов${h.printBioFits?'':' · На листе помещается только часть. Полный текст сохранится.'}`;
@@ -337,6 +381,9 @@ const nlGroupIcons = [
   'M12 2 21 5v6c0 5-4 9-9 11-5-2-9-6-9-11V5z',
   'M12 6c-3-3-7-3-10-2v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-7-1-10 2zm0 0v15'
 ];
+function nlReverseSection(title,cards) {
+  return cards.length?`<div class="nl-print-group"><h2>${title}</h2>${cards.map(card=>nlCard(card)).join('')}</div>`:'';
+}
 function nlGroupedCards(cards) {
   return nlGroupNames.map((name,key)=>{
     const group=cards.filter(card=>nlCardGroup(card)===key);
@@ -349,8 +396,21 @@ nlCard = (f,group) => {
   const meta=raw.replace(/ · Без ограничений/u,'').split(' · ').filter((part,i)=>i!==0||part!==redundant).join(' · ');
   const legacy=raw.match(/(1|2|3) раз(?:а)? (?:за (?:(?:социальную )?сцену|бой)|до (?:привала|долгого отдыха))/u);
   const uses=f.limit ? (f.limit.independent ? f.limit.count : 0) : legacy ? Number(legacy[1]) : 0;
-  const body=f.name==='Боевой заговор' ? lines.filter(line=>line!=='Выбери один вариант:').map(line=>nlFormula(line)).join('<br>') : nlFormula(lines.join(' '));
-  return `<article class="nl-card"><div class="nl-card-head"><b>${esc(f.name)}</b>${uses?nlMarks(uses):''}</div><div>${meta?`<small>${esc(meta)}</small><br>`:''}${body}</div></article>`;
+  let ritualBlocks = '';
+  if (f.id === 'wizard-rituals') {
+    const blocks = [];
+    for (const line of lines) {
+      const separator = line.indexOf(':');
+      if (separator >= 0) {
+        blocks.push(`<b>${esc(line.slice(0, separator))}</b> ${nlFormula(line.slice(separator + 1).trim())}`);
+      } else if (blocks.length) {
+        blocks[blocks.length - 1] += ' ' + nlFormula(line);
+      }
+    }
+    ritualBlocks = `<div class="nl-ritual-list">${blocks.map(block => `<div class="nl-ritual-entry">${block}</div>`).join('')}</div>`;
+  }
+  const body=f.id==='wizard-rituals' ? ritualBlocks : f.id==='wizard-0' || f.id==='druid-moon-0' ? lines.map(line=>/^(Огненный снаряд|Морозный луч|Мирное животное:|Волк:|Медведь:)/u.test(line)?`<div class="nl-ability-option"><b>${nlFormula(line)}</b></div>`:nlFormula(line)+'<br>').join('') : lines.filter(Boolean).map(line=>nlFormula(line)).join('<br>');
+  return `<article class="nl-card">${f.id==='wizard-rituals'?'':`<div class="nl-card-head"><b>${esc(f.name)}</b>${uses?nlMarks(uses):''}</div>`}<div>${meta?`<small>${esc(meta)}</small><br>`:''}${body}</div></article>`;
 };
 function nlPlayerGuide() {
   const rules=[
