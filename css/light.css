@@ -1,0 +1,199 @@
+/* D&D Light: отдельный слой интерфейса и печати; v6 CSS оставлен как основа. */
+.lite-subpanel{margin:15px 0;border:1px solid #725740;border-radius:8px;background:#191515;padding:15px}
+.lite-sub-label{display:block;font-weight:700;color:#efc892;font-size:13px;margin-bottom:8px}
+.lite-subpanel select{max-width:600px}
+.lite-subpanel p{margin:8px 0 0;max-width:780px;line-height:1.55}
+.lite-attr-editor{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:14px 0 20px}
+.lite-attr-card{border:1px solid #76573b;border-radius:7px;background:#1a1514;padding:8px 5px;text-align:center;min-width:0}
+.lite-attr-card small{display:block;font-size:11px;color:#d3b590}.lite-attr-card strong{display:block;font:700 26px Georgia,serif;color:#ffdfab}.lite-attr-card select{padding:5px;font-size:12px;width:100%;margin-top:6px}
+.lite-head-numbers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0}.lite-head-numbers>div{display:flex;align-items:center;flex-direction:column;background:#171414;border:1px solid #71523c;border-radius:7px;padding:10px 4px;font-size:12px}.lite-head-numbers b{font:700 22px Georgia,serif;margin-top:5px}
+.lite-res-grid{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0}.lite-res{border:1px solid #977658;border-radius:6px;padding:8px 11px;background:#261c18;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.lite-res b{font-size:13px}.lite-res span{display:inline-flex;gap:5px}.lite-res small{width:100%;font-size:10px;color:#d5b89c}
+.lite-box{display:inline-block;width:17px;height:17px;border:1.5px solid currentColor;border-radius:3px;vertical-align:middle;flex:none}
+.hero-side .sidebuttons{display:grid;gap:5px;margin-top:12px}
+.sheet.light-sheet{font:9.2pt/1.2 Georgia,'Times New Roman',serif;width:196mm;height:279mm;min-height:0;overflow:hidden;padding:5mm 6mm;box-shadow:0 3px 22px #0008}
+.light-sheet h1{font:700 22pt/1.1 Georgia,serif;margin:2px 0}.light-sheet h2{font-size:11.5pt;margin:8px 0 4px;padding-bottom:2px}
+.light-sheet .lite-paper-head{display:flex;gap:10px;align-items:center;border-bottom:2px solid #937963;padding-bottom:7px}.light-sheet .lite-paper-head img{width:70px;height:82px;object-fit:cover;object-position:center 10%;border:1px solid #aa9780}
+.light-sheet .lite-paper-quick{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:7px 0}.light-sheet .lite-paper-quick>div{border:1px solid #b99f7c;text-align:center;padding:4px 1px;display:grid;gap:1px}.light-sheet .lite-paper-quick small{font-size:8pt}.light-sheet .lite-paper-quick b{font:700 14.5pt Georgia,serif}
+.light-sheet .lite-pencil{display:flex;flex-wrap:wrap;gap:7px 18px;align-items:center;border:1px solid #b9a08b;padding:7px 9px;font-size:9pt;margin-bottom:5px}.light-sheet .lite-pencil .lite-rest{margin-left:auto;font-size:8pt}.light-sheet .lite-pencil .lite-box{width:13px;height:13px;margin-left:4px}
+.light-sheet .lite-paper-res{border:1px solid #b9a089;padding:5px 7px;margin:6px 0 8px;break-inside:avoid}.light-sheet .lite-paper-res h2{border:0;margin:0 0 3px;font-size:10pt}
+.light-sheet .lite-res-grid{margin:0;gap:4px}.light-sheet .lite-res{border:1px solid #c7b19b;border-radius:2px;background:#f3e6d4;color:#2c2118;padding:4px 6px;gap:3px 6px}.light-sheet .lite-res b{font-size:8.5pt}.light-sheet .lite-res small{font-size:7pt;color:#62513d}.light-sheet .lite-box{width:13px;height:13px;border:1px solid #6e5b4a}
+.light-sheet .lite-paper-cols{display:grid;grid-template-columns:38% 1fr;gap:12px}.light-sheet .lite-paper-table{font-size:8.7pt}.light-sheet .lite-paper-table>div{display:grid;grid-template-columns:1fr 34px 38px;gap:4px;align-items:center;padding:3px 2px;border-bottom:1px solid #d9cdbd}.light-sheet .lite-paper-table b{text-align:right}.light-sheet .lite-paper-table .lite-table-head{font-size:7.6pt;color:#584739}
+.light-sheet .lite-skill{padding:2px 1px;font-size:8.4pt}
+.light-sheet .lite-attack{display:flex;justify-content:space-between;border:1px solid #c4ad91;background:#f9f1e4;padding:6px;gap:8px;font-size:8.5pt}
+.light-sheet .lite-ability{padding:4px 0;border-bottom:1px solid #ddd1bd;display:grid;grid-template-columns:1fr auto;gap:2px 6px;break-inside:avoid}.light-sheet .lite-ability b{font-size:9pt}.light-sheet .lite-ability i{font-size:7.6pt;font-style:normal;color:#765b3f;text-align:right}.light-sheet .lite-ability span{grid-column:1/-1;font-size:8.4pt}
+.light-sheet .lite-paper-bio{font-size:8.3pt;line-height:1.3}.light-sheet .lite-paper-bio>div{margin-top:3px}
+.light-sheet .lite-equipment{font-size:8.5pt}.light-sheet .lite-loot-lines{font-size:8pt;color:#a58b73;display:grid;gap:1px}
+.light-sheet.light-spells h1{margin-bottom:10px}.light-sheet .lite-sheet-notice{font-size:9pt;padding:8px;background:#efe0c8;border:1px solid #b69b79;margin-bottom:10px}.light-sheet .lite-spell-head,.light-sheet .lite-spell-row{display:grid;grid-template-columns:36px 135px 1fr;gap:8px;padding:5px 2px;border-bottom:1px solid #dccab2;font-size:8.6pt;break-inside:avoid}.light-sheet .lite-spell-head{font-size:8pt;background:#efe5d4}.light-sheet .lite-note-line{border-bottom:1px solid #cebaa4;margin:7px 0;font-size:8pt}
+.print-spells-only .light-sheet.first{display:none!important}
+@media(max-width:970px){.lite-attr-editor{grid-template-columns:repeat(3,1fr)}.lite-head-numbers{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:540px){.lite-head-numbers{grid-template-columns:repeat(2,1fr)}.lite-res-grid{display:grid;grid-template-columns:1fr 1fr}.lite-res{min-width:0}.lite-attr-editor{grid-template-columns:repeat(2,1fr)}}
+@page{size:A4;margin:7mm}
+@media print{
+ html,body{width:210mm;height:auto;margin:0!important;padding:0!important;background:white!important}
+ .sheet.light-sheet{width:196mm!important;height:283mm!important;min-height:283mm!important;max-height:283mm!important;margin:0!important;padding:5mm 6mm!important;overflow:hidden!important;box-shadow:none!important;break-after:page!important;page-break-after:always!important}
+ .sheet.light-sheet:last-child{break-after:auto!important;page-break-after:auto!important}
+ .light-sheet .lite-paper-head img{width:70px!important;height:82px!important}
+ .light-sheet .lite-paper-cols{grid-template-columns:38% 1fr!important}
+ body.print-spells-only .light-sheet.second{break-before:auto!important;page-break-before:auto!important}
+}
+/* Старшие уровни: компактнее, но без скрытого обрезания нижних блоков. */
+.light-sheet.dense-sheet{font-size:8.6pt;line-height:1.16}
+.light-sheet.dense-sheet h2{font-size:10.8pt;margin:5px 0 2px}
+.light-sheet.dense-sheet .lite-paper-head img{height:73px}
+.light-sheet.dense-sheet .lite-paper-head h1{font-size:20pt}
+.light-sheet.dense-sheet .lite-paper-quick{margin:5px 0}
+.light-sheet.dense-sheet .lite-pencil{padding:4px 6px;margin-bottom:3px}
+.light-sheet.dense-sheet .lite-paper-res{margin:4px 0;padding:4px}
+.light-sheet.dense-sheet .lite-res{padding:2px 4px}
+.light-sheet.dense-sheet .lite-res small{font-size:6.5pt}
+.light-sheet.dense-sheet .lite-paper-table>div{padding:2px 1px}
+.light-sheet.dense-sheet .lite-skill{padding:1px}
+.light-sheet.dense-sheet .lite-ability{padding:2px 0;line-height:1.14}
+.light-sheet.dense-sheet .lite-ability span{font-size:8pt}
+.light-sheet.dense-sheet .lite-paper-bio{font-size:7.9pt;line-height:1.17}
+.light-sheet.dense-sheet .lite-loot-lines{gap:0}
+
+/* v7.2: текст не скрывается за фиксированной границей A4; биография и лут используют левую колонку. */
+.lite-beast-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.lite-beast-card{background:#241e1b;border:1px solid #947254;border-radius:5px;padding:8px;font-size:12px;line-height:1.35}
+.lite-beast-card b{color:#ffdbab}.lite-beast-card p{margin:5px 0}
+.lite-beast-fine{font-size:11px;opacity:.88;margin:5px 0}
+.light-sheet .lite-paper-head{align-items:center;gap:13px;min-height:105px;padding-bottom:6px}
+.light-sheet .lite-paper-head img{width:112px;height:118px;object-fit:cover;object-position:center 11%;flex:none;filter:contrast(1.13)}
+.light-sheet .lite-paper-head h1{font-size:22pt;line-height:1.06;overflow-wrap:anywhere}
+.light-sheet .lite-paper-role{margin-left:auto;max-width:120px;padding:6px 0 6px 9px;border-left:1px solid #c9ac8a;font-size:8pt;color:#6a5243}
+.light-sheet .lite-paper-quick{margin:6px 0 4px}
+.light-sheet .lite-paper-cols{grid-template-columns:40% minmax(0,1fr);gap:10px;align-items:start}
+.light-sheet .lite-left-tail{margin-top:10px}
+.light-sheet .lite-left-tail h2{margin-top:9px}
+.light-sheet .lite-paper-bio{font-size:8pt;line-height:1.2;overflow-wrap:anywhere}
+.light-sheet .lite-equipment{overflow-wrap:anywhere;font-size:8pt}
+.light-sheet .lite-loot-lines>div{height:16px;border-bottom:1px solid #cbb89c}
+.light-sheet .lite-ability{padding:4px 0 5px}
+.light-sheet .lite-feat-body{grid-column:1/-1;font-size:8.1pt;line-height:1.22;overflow-wrap:anywhere}
+.light-sheet .lite-ability .lite-beast-cards{gap:5px;margin:5px 0 3px}
+.light-sheet .lite-beast-card{font:7.3pt/1.22 Georgia,serif;padding:5px;border:1px solid #c4ab8a;background:#f5e9d5;color:#2d231d}
+.light-sheet .lite-beast-card b{color:#35261c}
+.light-sheet .lite-beast-card p{margin:2px 0}
+.light-sheet .lite-beast-fine{font:7.5pt/1.22 Georgia,serif;margin:3px 0;color:#4b3c2d}
+.light-sheet .lite-pencil{margin-bottom:4px;padding:4px 6px}
+.light-sheet .lite-paper-table>div{padding:2px 1px}
+.light-sheet .lite-skill{padding:1.6px 1px;font-size:8pt}
+.light-sheet .lite-paper-res{margin:4px 0 6px;padding:3px 6px}
+.sheet.light-sheet{height:auto;min-height:279mm;max-height:none;overflow:visible}
+@media(max-width:650px){.light-sheet .lite-paper-role{display:none}}
+@media print{
+ .sheet.light-sheet{width:196mm!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:4mm 5mm!important;page-break-after:auto!important;break-after:auto!important}
+ .sheet.first.light-sheet{break-after:page!important;page-break-after:always!important}
+ .sheet.first.light-sheet:last-child{break-after:auto!important;page-break-after:auto!important}
+ .light-sheet .lite-paper-head img{width:112px!important;height:118px!important}
+ .light-sheet .lite-paper-cols{grid-template-columns:40% minmax(0,1fr)!important}
+ .light-sheet .lite-paper-head{break-inside:avoid}
+ .light-sheet .lite-ability,.light-sheet .lite-beast-card,.light-sheet .lite-paper-res{break-inside:avoid}
+}
+
+/* v7.2: не вставлять пустую страницу между героями и длинным списком магии. */
+@media print{
+ .sheet.first.light-sheet{break-after:auto!important;page-break-after:auto!important}
+ .sheet.second.light-sheet{break-before:auto!important;page-break-before:auto!important}
+}
+@media print{
+ .sheet.second.light-sheet{break-before:page!important;page-break-before:always!important}
+ body.print-spells-only .sheet.second.light-sheet{break-before:auto!important;page-break-before:auto!important}
+}
+
+.light-sheet .lite-slot-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 6px}
+.light-sheet .lite-slot{border:1px solid #c6b092;background:#f6eddf;display:flex;align-items:center;gap:5px;padding:3px 5px;min-width:0;font-size:7.7pt}
+.light-sheet .lite-slot b{flex:0 0 auto;white-space:nowrap}
+.light-sheet .lite-slot span{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+.light-sheet .lite-slot .lite-box{width:10px;height:10px;margin:0}
+.light-sheet .lite-slot-restore{font-size:7pt;color:#645544;margin-top:2px}
+@media print{.light-sheet .lite-slot{padding:2px 4px}}
+
+/* Заклинателям высоких уровней не нужна полупустая третья страница из-за полей заметок. */
+.light-sheet.dense-magic .lite-spell-head,.light-sheet.dense-magic .lite-spell-row{grid-template-columns:30px 126px 1fr;gap:5px;padding:3px 2px;font-size:7.8pt;line-height:1.18}
+.light-sheet.dense-magic .lite-spell-head{font-size:7.5pt}
+.light-sheet.dense-magic .lite-sheet-notice{padding:4px 6px;margin-bottom:5px;font-size:8pt}
+.light-sheet.dense-magic .lite-paper-res{margin:2px 0 6px}
+.light-sheet.dense-magic .lite-note-line{margin:4px 0}
+
+/* v7.2.2 — крупный вертикальный портрет; все показатели и ресурсы справа.
+   ВАЖНО: печатная шапка теперь образует один блок без дублирования ресурсов ниже. */
+.light-sheet .lite-paper-head{
+  display:grid;
+  grid-template-columns:224px minmax(0,1fr);
+  gap:12px;
+  align-items:stretch;
+  min-height:268px;
+  padding-bottom:7px;
+  margin:0 0 7px;
+  border-bottom:2px solid #937963;
+}
+.light-sheet .lite-paper-head img.lite-head-portrait,
+.light-sheet.dense-sheet .lite-paper-head img.lite-head-portrait{
+  display:block;
+  width:224px;
+  height:268px;
+  max-width:none;
+  object-fit:cover;
+  object-position:center 14%;
+  border:1px solid #aa9780;
+  filter:contrast(1.10);
+}
+.light-sheet .lite-paper-main{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:5px;
+}
+.light-sheet .lite-identity{min-width:0}
+.light-sheet .lite-identity h1{font:700 20pt/1.08 Georgia,serif;margin:1px 0 3px;overflow-wrap:anywhere}
+.light-sheet.dense-sheet .lite-identity h1{font-size:18pt}
+.light-sheet .lite-paper-main .lite-paper-quick{
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:4px;
+  margin:3px 0;
+}
+.light-sheet .lite-paper-main .lite-paper-quick>div{
+  grid-column:span 2;
+  padding:3px 1px;
+  min-width:0;
+  gap:0;
+}
+.light-sheet .lite-paper-main .lite-paper-quick>div:nth-child(n+4){grid-column:span 3}
+.light-sheet .lite-paper-main .lite-paper-quick small{font-size:7pt;line-height:1.05}
+.light-sheet .lite-paper-main .lite-paper-quick b{font-size:13pt;line-height:1.08}
+.light-sheet .lite-paper-main .lite-pencil{
+  margin:0;
+  padding:4px 5px;
+  gap:2px 7px;
+  font-size:7.7pt;
+  justify-content:space-between;
+  line-height:1.2;
+}
+.light-sheet .lite-paper-main .lite-pencil span{white-space:nowrap}
+.light-sheet .lite-paper-main .lite-pencil .lite-rest{margin-left:0;font-size:7.3pt}
+.light-sheet .lite-paper-main .lite-pencil .lite-box{width:10px;height:10px;margin-left:2px}
+.light-sheet .lite-paper-main .lite-paper-res{padding:3px 4px;margin:0;font-size:7.5pt}
+.light-sheet .lite-paper-main .lite-paper-res h2{font-size:8pt;margin:0 0 2px;padding:0}
+.light-sheet .lite-paper-main .lite-slot-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 4px}
+.light-sheet .lite-paper-main .lite-slot{padding:2px 3px;font-size:7pt;gap:2px}
+.light-sheet .lite-paper-main .lite-slot .lite-box{width:8px;height:8px;margin:0}
+.light-sheet .lite-paper-main .lite-slot-restore{font-size:6.6pt;margin-top:2px}
+@media print{
+  .light-sheet .lite-paper-head{
+    display:grid!important;
+    grid-template-columns:224px minmax(0,1fr)!important;
+    min-height:268px!important;
+  }
+  .light-sheet .lite-paper-head img.lite-head-portrait,
+  .light-sheet.dense-sheet .lite-paper-head img.lite-head-portrait{
+    width:224px!important;
+    height:268px!important;
+  }
+}
+
+.lite-points-left{display:inline-flex;align-items:center;gap:7px;margin:10px 0 12px;padding:9px 12px;border:1px solid #8c6845;border-radius:7px;background:#382720;color:#ffe7c5;font-size:14px}.lite-points-left b{font-size:19px}
+

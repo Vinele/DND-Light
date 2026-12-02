@@ -1,0 +1,11 @@
+.nl-free-attack{margin:16px 0;padding:14px 16px;border:2px solid #ac8253;border-radius:8px;background:#30241e;line-height:1.5}
+.nl-free-attack h3{margin:0 0 7px;color:#efd0a3}
+.nl-free-attack p{margin:6px 0;white-space:pre-line}
+.nl-free-label{font-size:13px;color:#dbba88}
+.nl-free-hint{color:#e9dccb;font-size:13px}
+.nl-quiz-head{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.nl-quiz-head>span{white-space:nowrap;color:#d7b28a}
+.nl-quiz-meter{height:6px;background:#493b30;border-radius:6px;overflow:hidden;margin:10px 0 18px}
+.nl-quiz-meter>span{display:block;height:100%;background:#c29b70}
+@media(max-width:650px){.nl-quiz-head{align-items:flex-start;flex-direction:column;gap:4px}}
+@media print{.nl-free-attack,.nl-quiz-head,.nl-quiz-meter{display:none!important}}
