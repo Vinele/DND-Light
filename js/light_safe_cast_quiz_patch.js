@@ -1,37 +1,8 @@
 'use strict';
-// Локальная надстройка: явно показываем существующие бесплатные магические атаки
-// и заменяем очевидную развилку классов на ситуационный тест. Баланс не меняем.
+// Ситуационный тест подбора класса. Игровые карточки выводятся общим шаблоном.
 (function(){
   const originalReadable=nlReadable;
   nlReadable=function(value){return originalReadable(value).replace(/Бесплатная основное действие/g,'Основное действие, бесплатно');};
-  const freeName = cls => cls==='warlock'?'Мистический заряд':(cls==='sorcerer'?'Стихийный снаряд':cls==='wizard'?'Огонь и лёд':'');
-  function activeFreeAttack(h){
-    const name=freeName(h?.class);
-    return name?nlAbilities(h).find(a=>a.name===name):null;
-  }
-  function freePanel(h){
-    const attack=activeFreeAttack(h);
-    if(!attack)return '';
-    const elementHint=h.class==='sorcerer'
-      ?'<p class="nl-free-hint">Выбранная стихия: <b>'+(h.element==='cold'?'холод':'огонь')+'</b>. Сейчас она меняет тип урона, но не его величину; тип важен при сопротивлении или иммунитете врага. Выбор можно поменять выше.</p>'
-      :h.class==='wizard'?'<p class="nl-free-hint">За одно действие выбери огненный снаряд или морозный луч — обе атаки доступны без ячеек.</p>'
-      :'<p class="nl-free-hint">Мистический заряд не требует ячеек Пакта и доступен каждый ход.</p>';
-    return '<section class="nl-free-attack" aria-live="polite"><h3>Бесплатная боевая магия</h3><p class="nl-free-label">Не тратит ячейки, доступна при каждом свободном основном действии</p><b>'+esc(attack.name)+'</b><p>'+esc(attack.text)+'</p>'+elementHint+'</section>';
-  }
-  const mainBefore=mainTab;
-  mainTab=function(){
-    const html=mainBefore();
-    return html.replace('<h3>Ресурсы</h3>',freePanel(hero)+'<h3>Ресурсы</h3>');
-  };
-  const magicBefore=magicTab;
-  magicTab=function(){
-    const html=magicBefore(),attack=activeFreeAttack(hero);
-    if(!attack)return html;
-    // Дубликат подробной карточки убираем, а выше располагаем выделенную
-    // карточку того же умения, построенную из того же источника правил.
-    const f=feats(hero).find(a=>a.name===attack.name);
-    return html.replace(f?nlCard(f):'<unreachable>','').replace('<h2>Умения и магия</h2>','<h2>Умения и магия</h2>'+freePanel(hero));
-  };
   const QUIZ_SCENES=[
     {question:'В трактире вы нашли человека, который знает тайный вход в особняк. Он явно не желает разговаривать. Что предпримешь?',choices:[
       ['Подсяду, закажу выпить и увлеку интересной историей.',{bard:4,cleric:1}],
@@ -130,6 +101,6 @@
     quiz=null;screen='editor';tab='main';render();
   };
   // Чистые функции для автоматических тестов, не меняют персонажей и ресурсы.
-  window.DnDLightPatchQA={quizResult,scenes:QUIZ_SCENES,freeName};
+  window.DnDLightPatchQA={quizResult,scenes:QUIZ_SCENES};
   render();
 })();
