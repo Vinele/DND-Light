@@ -1,39 +1,32 @@
-// Локальные файлы по прямому разрешению пользователя; никакого сервера.
-let heroes=[],charactersDirectory=null,chosenDirectoryName='';
-const CAN_USE_FOLDER=typeof window.showDirectoryPicker==='function';
-async function connectSaveFolder(){
- if(!CAN_USE_FOLDER){showToast('Этот браузер не поддерживает выбор папки. Используй JSON-экспорт.');return false;}
- try{
-  // Вызов запускается кнопкой, без скрытых запросов доступа.
-  const root=await window.showDirectoryPicker({id:'dnd-characters',mode:'readwrite'});
-  chosenDirectoryName=root.name;
-  const data=await root.getDirectoryHandle('data',{create:true});
-  charactersDirectory=await data.getDirectoryHandle('characters',{create:true});
-  await refreshLocalHeroes();
-  showToast('Папка подключена: '+chosenDirectoryName+'/data/characters');
-  return true;
- }catch(err){if(err.name!=='AbortError')showToast('Нет доступа к папке: '+err.message);return false;}
+let heroes=[];
+function heroStorage(mode, operation) {
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('dnd-light-heroes',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('heroes',{keyPath:'id'});
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{
+   const db=open.result;
+   const tx=db.transaction('heroes',mode);
+   const request=operation(tx.objectStore('heroes'));
+   tx.oncomplete=()=>{db.close();resolve(request.result);};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ });
 }
 async function refreshLocalHeroes(){
- if(!charactersDirectory)return;
+ const records=await heroStorage('readonly',store=>store.getAll());
  const found=[];
- for await (const [filename,fileHandle] of charactersDirectory.entries()){
-  if(fileHandle.kind!=='file'||!filename.endsWith('.json'))continue;
-  try{const f=await fileHandle.getFile();if(f.size>2*1024*1024)continue;
-   const raw=JSON.parse(await f.text());const x=fromFile(raw.character||raw);found.push(x);
-  }catch(err){console.warn('Пропущен повреждённый файл',filename,err);}
+ for(const raw of records){
+  try { found.push(fromFile(raw)); }
+  catch(err) { console.warn('Пропущен персонаж',raw.id,err); }
  }
- heroes=found.sort((a,b)=>String(b.id).localeCompare(String(a.id)));render();
+ heroes=found.sort((a,b)=>String(b.id).localeCompare(String(a.id)));
 }
 async function saveLocalHero(h){
- if(!charactersDirectory)return false;
- const file=await charactersDirectory.getFileHandle(String(h.id).replace(/[^a-zA-Z0-9_-]/g,'_')+'.json',{create:true});
- const writable=await file.createWritable();await writable.write(JSON.stringify({format:'dnd-lite-v6',character:h},null,2));await writable.close();
- return true;
+ await heroStorage('readwrite',store=>store.put(nlEnvelope(h).character));
 }
 async function deleteLocalHero(id){
- if(!charactersDirectory)throw Error('Сначала подключи папку с героями');
- await charactersDirectory.removeEntry(String(id).replace(/[^a-zA-Z0-9_-]/g,'_')+'.json');
+ await heroStorage('readwrite',store=>store.delete(id));
 }
 
 let hero=null,screen='home',tab='main',quiz=null,filterWiki='',wikiCategory='Все',modalId=null,toastTimer=null;
@@ -283,10 +276,10 @@ function fromFile(raw){if(!raw||typeof raw!=='object')throw Error('Нет пер
  if(Array.isArray(raw.skills))x.skills=raw.skills.filter(z=>z in SKILLS).slice(0,4);if(Array.isArray(raw.spells))x.spells=raw.spells.filter(z=>z in SPELLS);syncSpells(x);if(raw.quiz&&typeof raw.quiz==='object')x.quiz=raw.quiz;x.gold=clamp(Number(raw.gold??0)||0,0,999999);x.inspiration=clamp(Number(raw.inspiration)||0,0,3);x.bioCustom=raw.bioCustom===undefined?true:Boolean(raw.bioCustom);return x}
 async function saveHero(){
  if(!hero)return;
- if(!charactersDirectory){const ok=await connectSaveFolder();if(!ok){showToast('Файл не записан. Выбери папку или нажми JSON для экспорта.');return;}}
- try{await saveLocalHero(hero);const index=heroes.findIndex(h=>h.id===hero.id),clean=JSON.parse(JSON.stringify(hero));
+ const current=hero;
+ try{await saveLocalHero(current);const index=heroes.findIndex(h=>h.id===current.id),clean=JSON.parse(JSON.stringify(current));
   if(index<0)heroes.unshift(clean);else heroes[index]=clean;
-  render();showToast('Сохранено: '+chosenDirectoryName+'/data/characters/'+hero.id+'.json');
+  render();showToast('Герой сохранён в «Мои герои»');
  }catch(e){showToast('Ошибка записи файла: '+e.message)}
 }
 
@@ -294,8 +287,8 @@ function saveFile(data,filename){let blob=new Blob([data],{type:'application/jso
 function exportHero(){if(!hero)return;let h=structuredClone(hero);saveFile(JSON.stringify({format:'dnd-lite-v6',exported:new Date().toISOString(),character:h},null,2),h.name.replace(/[^\p{L}\p{N}]+/gu,'_').slice(0,50)+'_DnD.json')}
 function openHero(id){let h=heroes.find(h=>h.id===id);if(!h)return;hero=fromFile(h);hero.id=id;tab='main';screen='editor';render()}
 async function removeHero(id){
- if(!confirm('Удалить JSON-файл этого персонажа из выбранной папки?'))return;
- try{await deleteLocalHero(id);heroes=heroes.filter(h=>h.id!==id);render();showToast('Файл персонажа удалён');}
+ if(!confirm('Удалить персонажа из «Мои герои»?'))return;
+ try{await deleteLocalHero(id);heroes=heroes.filter(h=>h.id!==id);render();showToast('Персонаж удалён');}
  catch(err){showToast('Не удалено: '+err.message)}
 }
 
@@ -341,7 +334,7 @@ function sheetHtml(h){if(!h)return'';let s=scores(h),b=proficiency(h),w=WEAPONS[
  </div>`}
 
  return inner}
-function renderLibrary(){return `<div class="identity-head"><div><div class="eyebrow">JSON-файлы</div><h1 class="h1">Мои герои</h1><p class="muted">Сначала выбери папку проекта. Приложение создаст внутри неё <b>data/characters</b> и сохранит там героев. Без разрешения браузер не может записывать файлы рядом с index.html.</p><div class="small muted">${charactersDirectory?'Подключена папка: '+esc(chosenDirectoryName):CAN_USE_FOLDER?'Папка ещё не выбрана':'Выбор папки в этом браузере недоступен — используй JSON-экспорт и импорт'}</div></div><div class="buttons"><button class="btn primary" data-act="folder">📁 Выбрать папку</button><button class="btn" data-act="import">Импорт JSON</button><button class="btn" data-act="manual">+ Создать</button></div></div>${heroes.length?heroes.map(h=>`<div class="lib-card"><img alt="" src="${portrait(h)}"><div><strong>${esc(h.name)}</strong><div class="muted small">${esc(RACES[h.race]?.name||h.race)} · ${esc(CLASSES[h.class]?.name||h.class)} · уровень ${h.level}</div></div><button class="btn sm" data-lib="${esc(h.id)}">Открыть</button><button class="btn sm ghost" data-remove="${esc(h.id)}">Удалить файл</button></div>`).join(''):`<div class="panel pad">Героев в выбранной папке пока нет. Можно создать персонажа и сохранить его на диск.</div>`}`}
+function renderLibrary(){return `<h1>Мои герои</h1><div class="buttons"><button class="btn" data-act="import">Импорт JSON</button><button class="btn" data-act="manual">Создать</button></div>${heroes.map(h=>`<div class="lib-card"><img src="${portrait(h)}" alt="Портрет"><div>${esc(h.name)} · ${esc(CLASSES[h.class].name)} · ${esc(nlSub(h).name)}</div><button data-lib="${esc(h.id)}" class="btn">Открыть</button><button data-remove="${esc(h.id)}" class="btn">Удалить</button></div>`).join('')||'<p>Сохранённых героев пока нет.</p>'}`}
 
 const GEAR_WIKI={"Набор путешественника":["Снаряжение — набор","Рюкзак, спальник, котелок, огниво, 10 факелов, 10 дневных пайков, бурдюк с водой и верёвка около 15 м. Это набор вещей, а не одна волшебная сумка.","Запиши содержимое в инвентаре. Факел освещает путь, пайки расходуются в дороге, верёвка помогает в лазании и спасении."],"Набор странника":["Снаряжение — набор","Упрощённый дорожный комплект: рюкзак, спальник, еда на несколько дней, бурдюк, огниво, пара факелов и верёвка 15 м. В этой версии домашнего набора он заменяет несколько официальных комплектов.","Ничего само по себе не восстанавливает HP. Расходуй еду и свет в сюжете по решению мастера."],"Дорожные припасы":["Снаряжение","Пища и вода для нескольких переходов. Для удобства считайте один день припасов равным одному пайку еды и дневной воде; мастер может вводить проверки выживания.","Отметь 3–5 дней запасов, если мастер не договорился иначе."],"Рюкзак":["Снаряжение","Обычная сумка для переноски предметов. Не бесконечный инвентарь и не магическое хранилище.","Складывай туда факелы, верёвку, припасы и находки."],"Верёвка":["Снаряжение","Обычная верёвка длиной около 15 м (50 футов). Помогает спускаться, связывать и закреплять груз; сама по себе не даёт бонуса к броскам.","При опасном спуске мастер может попросить Атлетику или Ловкость рук."],"Огниво":["Снаряжение","Кремень, кресало и трут для разведения огня. В сырую погоду может потребоваться больше времени или проверка.","Факел или костёр зажигаются с помощью огнива при наличии сухого трута."],"Факел":["Снаряжение","Горит около часа, даёт яркий свет в радиусе 6 м и тусклый ещё 6 м. Можно использовать как импровизированное оружие по решению мастера.","Один факел не светит бесконечно; зачеркни его после использования."],"Бурдюк":["Снаряжение","Кожаный сосуд для воды. Вмещает около 2 литров.","Может пригодиться в долгой дороге или жаре."],"Спальник":["Снаряжение","Свёрнутая подстилка и одеяло для ночлега. Не защищает от нападения или суровой непогоды сам по себе.","С ним удобнее устраивать длительный отдых в походе."],"Пайки":["Снаряжение","Сухое мясо, хлеб, орехи и другая еда длительного хранения. Один паёк — питание примерно на день.","Важны для длительного путешествия, но не лечат HP."],"Кожаный доспех":["Доспех","Базовый КБ: 11 + модификатор Ловкости. Нужна подходящая подготовка; у некоторых классов другие правила защиты.","Носить и менять доспех нужно заранее, не в середине удара."],"Кольчуга":["Доспех","Базовый КБ 16. Тяжёлый доспех; требуется владение и обычно СИЛ 13. Обычно мешает скрытности.","Воин в кольчуге получает КБ 16 без щита, КБ 18 со щитом."],"Щит":["Доспех","Даёт +2 к КБ, когда находится в руке, при наличии владения. Требует одну руку.","Нельзя одновременно держать щит и двуручное оружие."],"Чешуйчатый доспех":["Доспех","КБ 14 + мод. ЛОВ, максимум +2. Помеха на проверки Скрытности по стандартным правилам.","Жрец с ЛОВ +1 в чешуйчатом доспехе и щитом имеет КБ 17."],"Кинжал":["Оружие","Лёгкое оружие, урон 1D4 колющим. Можно атаковать через СИЛ или ЛОВ; бросок в пределах примерно 6/18 м.","Брось D20 + подходящий модификатор + мастерство; при попадании 1D4 + модификатор урона."],"Длинный меч":["Оружие","Урон 1D8 рубящим одной рукой или 1D10 двумя.","Щит совместим только с одноручным использованием."],"Рапира":["Оружие","Урон 1D8 колющим, фехтовальное оружие: можно использовать ЛОВ вместо СИЛ.","Хорошо подходит плуту и барду."],"Боевой топор":["Оружие","Урон 1D8 рубящим одной рукой или 1D10 двумя; в некоторых классах выдается двуручный большой топор 1D12.","В упрощённой версии ориентируйся на строку «Основная атака» в своём листе."],"Длинный лук":["Оружие","Урон 1D8 колющим; требует стрелы и две руки; дистанция по стандартной 5e около 45/180 м.","Стрелы ограничены количеством в инвентаре, если мастер учитывает боеприпасы."],"Посох":["Оружие","Обычный посох: 1D6 дробящим одной рукой или 1D8 двумя. Магический фокус — отдельно, если он указан.","Посохом может атаковать и маг, но его атака оружием обычно слабее заклинаний."],"Книга заклинаний":["Магический предмет (обычный)","Записи изученных формул волшебника. Не даёт бесконечных ячеек и не заменяет подготовки заклинаний.","Новые найденные формулы можно вписывать после разрешения мастера; лист заклинаний печатается отдельно."],"Магический фокус":["Магический предмет (обычный)","Посох, кристалл, жезл либо амулет, который заменяет многие материальные компоненты без указанной цены. Сам по себе не прибавляет урон.","Если у заклинания дорогой материал, фокус его не заменит."],"Священный символ":["Снаряжение","Знак божества или клятвы для жрецов и паладинов; может служить фокусом заклинаний.","Крепится к щиту или носится как амулет — по договорённости с мастером."],"Лютня":["Инструмент","Музыкальный инструмент. Бард может использовать его как фокус заклинаний при соответствующей подготовке.","Используется для игры и выступлений; обычная лютня сама не создаёт магии."],"Военный жетон":["Снаряжение","Знак принадлежности к бывшему подразделению. Не даёт боевых бонусов.","Может помочь при разговоре с ветеранами или выдать прошлое персонажа."],"Игральные кости":["Инструмент","Обычный комплект кубиков для азартных игр. Владение игорным набором может быть полезно при обмане или игре на деньги.","Используй в сценах с таверной; выигрыш определяют проверки или договорённость мастера."],"Инструменты":["Снаряжение","Рабочие инструменты героя. Для значимого ремонта, крафта и взлома нужен подходящий набор и время.","В домашней игре мастер назначает проверку характеристики и определяет, хватает ли инструментов."],"Золото":["Валюта","Золотые монеты (зм) — условная игровая валюта. На листе есть отдельное поле и место для изменения суммы карандашом.","Покупки и цены определяет мастер. Для простоты можно вести только зм, без серебра и меди."],"Вдохновение":["Правило — домашнее","За классный поступок, креативное решение или отыгрыш мастер выдаёт 1 очко вдохновения, максимум 3. Потратив 1 очко, перебрось свой D20 после первого результата; новый результат обязателен. Это ДОМАШНЕЕ правило, отличающееся от официального вдохновения D&D 5e 2014.","Мастер разрешает переброс проверки, атаки либо спасброска. Нельзя перебросить бросок урона."],"Набор артиста":["Снаряжение — набор","Сценический костюм, грим, несколько мелких аксессуаров и вещи для выступления. В домашней версии считается простым набором для артиста, не магическим предметом.","Подходит для выступлений, маскировки и сценических отвлечений; бонусы назначает мастер."],"Воровские инструменты":["Инструмент","Отмычки, тонкие щупы, маленькие кусачки и зеркальце для работы с замками и ловушками. Для сложного взлома требуется владение и проверка ЛОВ по решению мастера.","Замок не открывается автоматически: брось D20 + ЛОВ и мастерство при владении инструментами."],"Короткий меч":["Оружие","Лёгкое фехтовальное оружие, 1D6 колющим. Можно использовать ЛОВ вместо СИЛ.","Плут может наносить им скрытую атаку при выполнении её условий."],"Боевой посох":["Оружие","Деревянный посох: 1D6 дробящим одной рукой либо 1D8 двумя.","Монах может пользоваться посохом как монашеским оружием по домашним правилам."],"Булава":["Оружие","Одноручное оружие, 1D6 дробящим. Часто встречается у жрецов.","Атака: D20 + СИЛ + мастерство, если владеешь булавой."],"Ручной топор":["Оружие","Лёгкий топор 1D6 рубящим; можно метать на дистанцию около 6/18 м.","Два топора позволяют атаковать двумя лёгкими оружиями, если применимо правило бонусной атаки."],"Стрелы":["Боеприпасы","Расходный боеприпас для лука. Вычеркивай стрелы или веди примерный остаток, если решили учитывать боеприпасы.","Обычно следопыт начинает с 20 стрелами."],"Дорожная сумка":["Снаряжение","Сумка для личных вещей, припасов и находок. Не магическая.","Не заменяет верёвку, спальник или инструменты, если их не записали отдельно."],"Дорожные принадлежности":["Снаряжение — набор","Базовый комплект для похода: запасная одежда, бурдюк, еда, огниво и простая сумка. Содержимое можно согласовать с мастером.","Для первой игры можно приравнять к набору странника."],"Загадочный фокус":["Магический предмет (обычный)","Предмет-связь колдуна с покровителем: амулет, кость, кристалл или знак. Используется как фокус магии по соглашению с мастером.","Сам по себе не даёт дополнительных ячеек или заклинаний."],"Оберег":["Снаряжение","Небольшой природный или религиозный талисман, напоминающий о важном человеке или клятве.","Без отдельного магического свойства не даёт бонусов."],"Бинты":["Снаряжение","Полосы ткани для перевязки. Не заменяют заклинание лечения, но позволяют описать первую помощь.","Для лечения можно использовать навык Медицина; решение об эффекте принимает мастер."],"Компас":["Инструмент","Показывает направление к северу; полезен в походе, но не гарантирует, что ты знаешь безопасную дорогу.","Хорошо сочетается с Выживанием и картой."],"Ломик":["Инструмент","Металлический рычаг для поддевания дверей и крышек. Может помогать силовым проверкам по решению мастера.","Ломик шумный и часто оставляет следы взлома."],"Перо":["Снаряжение","Пишущее перо для заметок, карт и записей. Нужны чернила.","Можно вести магический дневник, составлять письма и зарисовывать руны."],"Чернила":["Снаряжение","Обычные чернила для письма. Для переписывания некоторых волшебных формул требуются особые дорогостоящие материалы.","Флакон чернил не равен комплекту для магического копирования любого заклинания."],"Свеча":["Снаряжение","Небольшой источник света; горит несколько часов, освещает куда слабее факела.","Подходит для ночных записей, молитв и ритуальной атмосферы."],"Печатка":["Снаряжение","Кольцо или печать с гербом, символом рода или гильдии. Может служить доказательством происхождения.","В бою не даёт бонуса, но может открыть двери в подходящей социальной сцене."],"Молитвенник":["Снаряжение","Сборник молитв и правил веры; помогает персонажу отыгрывать религиозные привычки.","Сам по себе не добавляет новые заклинания."],"Травы":["Снаряжение","Сушёные листья и корни. Для целительства или алхимии нужен соответствующий навык или набор и решение мастера.","Не считай любые травы бесплатным зельем лечения."],"Тёмный плащ":["Снаряжение","Плащ с капюшоном, подходящий для дождя и неприметной прогулки. Сам по себе не даёт автоматического бонуса к Скрытности.","В толпе может помочь замаскировать внешность, если обстановка позволяет."]};
 function itemHelp(e){const found=Object.keys(GEAR_WIKI).filter(n=>norm(e).includes(norm(n))).slice(0,6);return found.length?'<div class="small muted" style="margin-top:8px">В справочнике: '+found.map(n=>`<button class="inline-wiki" data-wiki="gear:${esc(n)}">${esc(n)} ?</button>`).join(' ')+'</div>':''}
@@ -376,8 +369,27 @@ function handleChange(t){if(t.dataset.field==='quiz-gender'&&quiz){quiz.gender=t
  if(t.dataset.skill){let id=t.dataset.skill,cap=hero.class==='rogue'?4:['bard','ranger'].includes(hero.class)?3:2;if(t.checked&&hero.skills.length>=cap){t.checked=false;showToast('Классовых навыков можно выбрать: '+cap);return}if(t.checked&&!hero.skills.includes(id))hero.skills.push(id);else hero.skills=hero.skills.filter(x=>x!==id);render();return}
  if(t.dataset.spell){let id=t.dataset.spell,s=SPELLS[id];if(!s)return;if(t.checked){if(!spellAvailable(hero,s)){showToast('Это заклинание пока недоступно на вашем уровне.');t.checked=false;return}let ss=chosenSpells(hero),limit=s.level===0?cantripMax(hero):castMax(hero),current=ss.filter(x=>s.level===0?x.level===0:x.level>0&&(hero.class!=='warlock'||x.level<6)).length;if(hero.class==='warlock'&&s.level>=6){if(ss.some(x=>x.level===s.level)){t.checked=false;showToast('Один мистический арканум каждого круга.');return}}else if(current>=limit){t.checked=false;showToast('Лимит выбранных заклинаний: '+limit+'. Сними другую галочку.');return}hero.spells.push(id)}else hero.spells=hero.spells.filter(x=>x!==id);render();return}
  }
-async function handleImport(e){let f=e.target.files?.[0];e.target.value='';if(!f)return;try{if(f.size>2*1024*1024)throw Error('Файл больше 2 МБ');let raw=JSON.parse(await f.text());let h=fromFile(raw.character||raw);if(heroes.some(x=>x.id===h.id))h.id=String(Date.now())+'-'+rnd(999999);hero=h;tab='main';enter('editor');showToast('Персонаж импортирован — проверь и сохрани.')}catch(err){showToast('Не удалось импортировать: '+err.message)}}
-function act(name){switch(name){case'home':enter('home');break;case'library':enter('library');break;case'folder':connectSaveFolder();break;case'wiki':enter('wiki');break;case'manual':manual();break;case'quiz':runQuiz();break;case'quiz-start':startQuiz();break;case'quiz-back':{if(!quiz?.answers.length)return;quiz.answers.pop();let n=quiz.answers.length;quiz.act=Math.floor(n/2);quiz.stage=n%2;render();break}case'new':if(confirm('Создать нового героя? Текущего можно сначала сохранить или экспортировать.'))enter('home');break;case'nick':hero.name=nick(hero.gender);render();break;;case'save':saveHero();break;case'export':exportHero();break;case'print':{if(!hero)return;document.body.classList.remove('print-spells-only');document.getElementById('paper').innerHTML=sheetHtml(hero);window.print();break}case'print-spells':{if(!hero||!CLASSES[hero.class].spell)return;document.body.classList.add('print-spells-only');document.getElementById('paper').innerHTML=sheetHtml(hero);window.print();break}case'bio-regenerate':{if(!hero)return;hero.storyVariant=(hero.storyVariant||0)+1;createStory(hero,hero.quiz?.answers||[]);render();showToast('История обновлена; на листе A4 тот же текст.');break}case'import':document.getElementById('import-file').click();break;case'wiki-clear':filterWiki='';wikiCategory='Все';render();break;case'modal-close':modalId=null;renderModal();break;default:break}}
+async function handleImport(e){
+ const file=e.target.files?.[0];
+ e.target.value='';
+ if(!file)return;
+ let imported;
+ try {
+  if(file.size>2*1024*1024)throw Error('Файл больше 2 МБ');
+  const raw=JSON.parse(await file.text());
+  imported=fromFile(raw.character||raw);
+ } catch(err) { showToast('Не удалось импортировать: '+err.message);return; }
+ let storageError;
+ try { await refreshLocalHeroes(); } catch(err) { storageError=err; }
+ if(heroes.some(h=>h.id===imported.id))imported.id=String(Date.now())+'-'+rnd(999999);
+ hero=imported;tab='main';enter('editor');
+ try {
+  if(storageError)throw storageError;
+  await saveLocalHero(imported);
+  showToast('Персонаж импортирован и сохранён в «Мои герои».');
+ } catch(err) { showToast('Персонаж открыт, но не сохранён: '+err.message); }
+}
+function act(name){switch(name){case'home':enter('home');break;case'library':enter('library');refreshLocalHeroes().then(()=>{if(screen==='library')render();}).catch(err=>showToast(err.message));break;case'wiki':enter('wiki');break;case'manual':manual();break;case'quiz':runQuiz();break;case'quiz-start':startQuiz();break;case'quiz-back':{if(!quiz?.answers.length)return;quiz.answers.pop();let n=quiz.answers.length;quiz.act=Math.floor(n/2);quiz.stage=n%2;render();break}case'new':if(confirm('Создать нового героя? Текущего можно сначала сохранить или экспортировать.'))enter('home');break;case'nick':hero.name=nick(hero.gender);render();break;;case'save':saveHero();break;case'export':exportHero();break;case'print':{if(!hero)return;document.body.classList.remove('print-spells-only');document.getElementById('paper').innerHTML=sheetHtml(hero);window.print();break}case'print-spells':{if(!hero||!CLASSES[hero.class].spell)return;document.body.classList.add('print-spells-only');document.getElementById('paper').innerHTML=sheetHtml(hero);window.print();break}case'bio-regenerate':{if(!hero)return;hero.storyVariant=(hero.storyVariant||0)+1;createStory(hero,hero.quiz?.answers||[]);render();showToast('История обновлена; на листе A4 тот же текст.');break}case'import':document.getElementById('import-file').click();break;case'wiki-clear':filterWiki='';wikiCategory='Все';render();break;case'modal-close':modalId=null;renderModal();break;default:break}}
 document.addEventListener('click',ev=>{let target=ev.target.closest('[data-wiki],[data-answer],[data-tab],[data-act],[data-lib],[data-remove],[data-cat]');if(target){if(target.closest('.wikihelp')||target.dataset.wiki!==undefined){ev.preventDefault();modalId=target.dataset.wiki;renderModal();return}if(target.dataset.cat!==undefined){wikiCategory=target.dataset.cat;render();return}if(target.dataset.answer!==undefined){answerQuiz(Number(target.dataset.answer));return}if(target.dataset.tab){tab=target.dataset.tab;render();return}if(target.dataset.lib){openHero(target.dataset.lib);return}if(target.dataset.remove){removeHero(target.dataset.remove);return}if(target.dataset.act){ev.preventDefault();act(target.dataset.act);return}}if(ev.target.matches('[data-modalbg]')){modalId=null;renderModal()}});
 document.addEventListener('change',ev=>handleChange(ev.target));
 document.addEventListener('input',ev=>{if(ev.target.id==='wiki-search'){filterWiki=ev.target.value;const p=ev.target.selectionStart;render();let el=document.getElementById('wiki-search');el.focus();el.setSelectionRange(p,p)}});

@@ -169,8 +169,6 @@ function nlCharacterFileName(h) {
   return /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)/i.test(name) ? '_'+name : name;
 }
 exportHero=function(){if(hero)saveFile(JSON.stringify(nlEnvelope(hero),null,2),nlCharacterFileName(hero)+'.json')};
-saveLocalHero=async function(h){const file=await charactersDirectory.getFileHandle(String(h.id).replace(/[^a-zA-Z0-9_-]/g,'_')+'.json',{create:true});const writer=await file.createWritable();await writer.write(JSON.stringify(nlEnvelope(h),null,2));await writer.close();return true};
-renderLibrary=function(){return `<h1>Мои герои</h1><div class="buttons"><button class="btn" data-act="folder">Выбрать папку</button><button class="btn" data-act="import">Импорт JSON</button><button class="btn" data-act="manual">Создать</button></div>${heroes.map(h=>`<div class="lib-card"><img src="${portrait(h)}" alt="Портрет"><div>${esc(h.name)} · ${esc(CLASSES[h.class].name)} · ${esc(nlSub(h).name)}</div><button data-lib="${esc(h.id)}" class="btn">Открыть</button><button data-remove="${esc(h.id)}" class="btn">Удалить файл</button></div>`).join('')||'<p>Героев в подключённой папке пока нет.</p>'}`};
 // Справочник строится только из активного набора, а не старого каталога 5e.
 WIKI.length=0;
 WIKI.push({id:'nl:turn',name:'Ход и броски',category:'Правила',sub:'D&D Light',body:NL_COMMON,example:'D20 12 + бонус 3 = 15: при Сл 15 успех.'},{id:'nl:rest',name:'Отдых',category:'Правила',sub:'D&D Light',body:NL_REST},{id:'nl:grapple',name:'Захват и падение',category:'Правила',sub:'D&D Light',body:NL_GRAPPLE},{id:'nl:death',name:'Стабилизация и смерть',category:'Правила',body:'При 0 HP без сознания. В свой ход D20: 10+ успех, ниже провал. Три успеха — стабилизация, три провала — смерть. Лечение возвращает сознание.'});
